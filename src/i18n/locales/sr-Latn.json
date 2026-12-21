@@ -245,7 +245,9 @@
     "newLocal": "Novi lokalni terminal",
     "newLocalHint": "Novi lokalni terminal (desni klik za izbor ljuske)",
     "closeNamed": "Zatvori {{title}}",
-    "closeKey": "Zatvori ({{key}})"
+    "closeKey": "Zatvori ({{key}})",
+    "copyIp": "Kopiraj IP",
+    "nameField": "Naziv kartice"
   },
   "rename": {
     "title": "Preimenovanje kartice",
@@ -429,7 +431,8 @@
       "newHere": "Nova veza ovde…",
       "newSubfolder": "Nova potfascikla…",
       "newConnection": "Nova veza…",
-      "newFolder": "Nova fascikla…"
+      "newFolder": "Nova fascikla…",
+      "copyIp": "Kopiraj IP"
     },
     "notesAria_one": "{{count}} beleška",
     "notesAria_few": "{{count}} beleške",
@@ -1861,5 +1864,9 @@
       "dismiss": "Odbaci",
       "userUnknown": "nepoznato"
     }
+  },
+  "clipboard": {
+    "copied": "Kopirano: {{host}}",
+    "failed": "Kopiranje u clipboard nije uspelo."
   }
 }

@@ -245,7 +245,9 @@
     "newLocal": "Nouveau terminal local",
     "newLocalHint": "Nouveau terminal local (clic droit pour choisir un shell)",
     "closeNamed": "Fermer {{title}}",
-    "closeKey": "Fermer ({{key}})"
+    "closeKey": "Fermer ({{key}})",
+    "copyIp": "Copier l’IP",
+    "nameField": "Nom de l’onglet"
   },
   "rename": {
     "title": "Renommer l’onglet",
@@ -429,7 +431,8 @@
       "newHere": "Nouvelle connexion ici…",
       "newSubfolder": "Nouveau sous-dossier…",
       "newConnection": "Nouvelle connexion…",
-      "newFolder": "Nouveau dossier…"
+      "newFolder": "Nouveau dossier…",
+      "copyIp": "Copier l’IP"
     },
     "notesAria_one": "{{count}} note",
     "notesAria_many": "{{count}} notes",
@@ -1861,5 +1864,9 @@
       "dismiss": "Ignorer",
       "userUnknown": "inconnu"
     }
+  },
+  "clipboard": {
+    "copied": "{{host}} copié",
+    "failed": "Impossible de copier dans le presse-papiers."
   }
 }

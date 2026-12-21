@@ -86,6 +86,7 @@
   color: var(--text-1);
   white-space: nowrap;
   cursor: pointer;
+  position: relative;
 }
 .tree-row:hover {
   background: var(--surface-3);
@@ -121,6 +122,78 @@
 .tree-row .row-count {
   color: var(--text-3);
   font-size: 11px;
+}
+/* Drag and drop: a thin line between rows (absolute, so nothing shifts) */
+.tree-row[data-dragging] {
+  opacity: 0.45;
+}
+.tree-row[data-drop='before']::before,
+.tree-row[data-drop='after']::after,
+.tree-root-drop[data-over]::before {
+  content: '';
+  position: absolute;
+  left: var(--indent, 6px);
+  right: 4px;
+  height: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text-2) 75%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--surface-0) 60%, transparent);
+  pointer-events: none;
+  z-index: 2;
+}
+.tree-row[data-drop='before']::before {
+  top: -2px;
+}
+.tree-row[data-drop='after']::after {
+  bottom: -2px;
+}
+.tree-row[data-drop='into'] {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.tree-row[data-drop-invalid][data-drop='before']::before,
+.tree-row[data-drop-invalid][data-drop='after']::after {
+  background: var(--danger);
+}
+.tree-row[data-drop-invalid][data-drop='into'] {
+  background: var(--danger-dim);
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+.tree-root-drop {
+  position: relative;
+  min-height: 24px;
+}
+.tree-root-drop[data-over]::before {
+  left: 6px;
+  top: 0;
+}
+.drag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 240px;
+  padding: 3px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  background: var(--surface-3);
+  color: var(--text-1);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.drag-chip[data-invalid] {
+  border-color: var(--danger);
+}
+.drag-status {
+  padding: 4px 10px;
+  border-top: 1px solid var(--line);
+  color: var(--text-3);
+  font-size: 11.5px;
+}
+.drag-status[data-invalid] {
+  color: var(--danger);
 }
 .tree-empty {
   padding: 24px 16px;
@@ -230,6 +303,20 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.tab-title-input {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  margin: 0 -4px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: var(--surface-3);
+  color: var(--text-1);
+  font: inherit;
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 .tab .icon-btn {
   width: 20px;

@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { runAction } from '../../app/commands';
 import type { MockSsh } from '../../shared/mockBackend';
 import { conn, mountApp } from '../../test/appHarness';
 import { fakeTerminals } from '../../test/setup';
+import { useConnections } from '../connections/store';
 import { useTabs } from './store';
 
 const seed = {
@@ -84,26 +85,112 @@ describe('independent sessions to the same saved connection', () => {
 });
 
 describe('rename tab', () => {
-  it('renames only that tab, can be reset, and never touches the saved connection', async () => {
+  const editor = async (n: number) => {
+    fireEvent.doubleClick(tabNamed(n).querySelector('.tab-title')!);
+    return (await screen.findByLabelText('Tab name')) as HTMLInputElement;
+  };
+
+  it('double-click edits in place with the whole name selected, no dialog', async () => {
+    const { open } = await mount();
+    await open('alpha');
+    const input = await editor(0);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(input.value).toBe('alpha');
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 5]);
+    expect(document.activeElement).toBe(input);
+    expect(tabNamed(0).contains(input)).toBe(true); // inside the tab itself
+  });
+
+  it('Enter saves this tab only; the saved connection and sibling tabs keep their names', async () => {
     const { open, tree, ssh } = await mount();
     await open('alpha');
     await open('alpha');
-    fireEvent.contextMenu(tabNamed(0));
-    fireEvent.click(await screen.findByRole('menuitem', { name: /Rename Tab/ }));
-    const input = await screen.findByLabelText('Tab name');
+    const input = await editor(0);
     fireEvent.change(input, { target: { value: '  prod web  ' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
+    fireEvent.keyDown(input, { key: 'Enter' });
     await waitFor(() => expect(tabTitles()).toEqual(['prod web', 'alpha']));
-    expect(tree().getByText('alpha')).toBeTruthy(); // saved connection unchanged
+    expect(screen.queryByLabelText('Tab name')).toBeNull();
+    expect(tree().getByText('alpha')).toBeTruthy(); // Connections list unchanged
     expect(useTabs.getState().tabs[1]!.title).toBe('alpha');
+    expect(useConnections.getState().tree.connections.map((c) => c.name)).toEqual([
+      'alpha',
+      'beta',
+      'gamma',
+    ]);
     expect(ssh.opens).toHaveLength(2); // no reconnect
+  });
 
-    // reset to the saved connection's name
+  it('several tabs of one connection are renamed independently', async () => {
+    const { open } = await mount();
+    await open('alpha');
+    await open('alpha');
+    await open('alpha');
+    for (const [n, name] of [
+      [0, 'one'],
+      [2, 'three'],
+    ] as const) {
+      const input = await editor(n);
+      fireEvent.change(input, { target: { value: name } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+    }
+    await waitFor(() => expect(tabTitles()).toEqual(['one', 'alpha', 'three']));
+  });
+
+  it('Escape restores the original name', async () => {
+    const { open } = await mount();
+    await open('alpha');
+    const input = await editor(0);
+    fireEvent.change(input, { target: { value: 'discarded' } });
+    fireEvent.keyDown(input, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByLabelText('Tab name')).toBeNull());
+    expect(tabTitles()).toEqual(['alpha']);
+    expect(useTabs.getState().tabs[0]!.customTitle).toBeNull();
+  });
+
+  it('losing focus saves a non-empty name and restores the old one when blank', async () => {
+    const { open } = await mount();
+    await open('alpha');
+    await open('beta');
+    const first = await editor(0);
+    fireEvent.change(first, { target: { value: 'kept' } });
+    fireEvent.blur(first);
+    await waitFor(() => expect(tabTitles()).toEqual(['kept', 'beta']));
+    const second = await editor(1);
+    fireEvent.change(second, { target: { value: '   ' } });
+    fireEvent.blur(second);
+    await waitFor(() => expect(screen.queryByLabelText('Tab name')).toBeNull());
+    expect(tabTitles()).toEqual(['kept', 'beta']);
+  });
+
+  it('typing the saved name again returns to following it', async () => {
+    const { open } = await mount();
+    await open('alpha');
+    act(() => useTabs.getState().renameTab(useTabs.getState().tabs[0]!.id, 'mine'));
+    const input = await editor(0);
+    fireEvent.change(input, { target: { value: 'alpha' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(useTabs.getState().tabs[0]!.customTitle).toBeNull());
+  });
+
+  it('editing does not switch, close or drag tabs; keys stay in the field', async () => {
+    const { open } = await mount();
+    await open('alpha');
+    await open('beta');
+    const input = await editor(0);
+    fireEvent.keyDown(input, { key: 'w', ctrlKey: true });
+    fireEvent.click(input);
+    expect(input.isConnected).toBe(true);
+    expect(useTabs.getState().tabs).toHaveLength(2);
+    expect(useTabs.getState().activeId).toBe(useTabs.getState().tabs[1]!.id);
+  });
+
+  it('"Rename Tab" in the tab menu starts the same inline edit', async () => {
+    const { open } = await mount();
+    await open('alpha');
     fireEvent.contextMenu(tabNamed(0));
     fireEvent.click(await screen.findByRole('menuitem', { name: /Rename Tab/ }));
-    fireEvent.click(await screen.findByRole('button', { name: /Reset to/ }));
-    await waitFor(() => expect(tabTitles()).toEqual(['alpha', 'alpha']));
-    expect(useTabs.getState().tabs[0]!.customTitle).toBeNull();
+    expect(await screen.findByLabelText('Tab name')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('a custom title survives a rename of the saved connection; the default follows it', async () => {
@@ -244,3 +331,40 @@ async function closeViaSingle() {
   fireEvent.contextMenu(tabNamed(0));
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Close Tab' }));
 }
+
+describe('Copy IP from a tab', () => {
+  const clipboard = () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    return writeText;
+  };
+
+  it("copies the host of the connection that tab belongs to, not another tab's", async () => {
+    const writeText = clipboard();
+    const { open } = await mount();
+    await open('alpha'); // same.example.com
+    await open('beta'); // other.example.com
+    fireEvent.contextMenu(tabNamed(1));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Copy IP' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('other.example.com'));
+    expect(await screen.findByText('Copied other.example.com')).toBeTruthy();
+    fireEvent.contextMenu(tabNamed(0));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Copy IP' }));
+    await waitFor(() => expect(writeText).toHaveBeenLastCalledWith('same.example.com'));
+  });
+
+  it('keeps every existing tab menu entry', async () => {
+    const { open } = await mount();
+    await open('alpha');
+    fireEvent.contextMenu(tabNamed(0));
+    for (const name of [
+      /Rename Tab/,
+      /Duplicate Tab/,
+      /Close Tab/,
+      /Close Other Tabs/,
+      /Split Horizontally/,
+    ]) {
+      expect(await screen.findAllByRole('menuitem', { name })).not.toHaveLength(0);
+    }
+  });
+});

@@ -242,7 +242,9 @@
     "newLocal": "Neues lokales Terminal",
     "newLocalHint": "Neues lokales Terminal (Rechtsklick zur Shell-Auswahl)",
     "closeNamed": "{{title}} schließen",
-    "closeKey": "Schließen ({{key}})"
+    "closeKey": "Schließen ({{key}})",
+    "copyIp": "IP kopieren",
+    "nameField": "Tab-Name"
   },
   "rename": {
     "title": "Tab umbenennen",
@@ -407,7 +409,8 @@
       "newHere": "Neue Verbindung hier …",
       "newSubfolder": "Neuer Unterordner …",
       "newConnection": "Neue Verbindung …",
-      "newFolder": "Neuer Ordner …"
+      "newFolder": "Neuer Ordner …",
+      "copyIp": "IP kopieren"
     },
     "notesAria_one": "{{count}} Notiz",
     "notesAria_other": "{{count}} Notizen",
@@ -1790,5 +1793,9 @@
       "dismiss": "Ausblenden",
       "userUnknown": "unbekannt"
     }
+  },
+  "clipboard": {
+    "copied": "{{host}} kopiert",
+    "failed": "Kopieren in die Zwischenablage nicht möglich."
   }
 }

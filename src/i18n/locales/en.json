@@ -242,7 +242,9 @@
     "newLocal": "New local terminal",
     "newLocalHint": "New local terminal (right-click to choose a shell)",
     "closeNamed": "Close {{title}}",
-    "closeKey": "Close ({{key}})"
+    "closeKey": "Close ({{key}})",
+    "copyIp": "Copy IP",
+    "nameField": "Tab name"
   },
   "rename": {
     "title": "Rename tab",
@@ -407,7 +409,8 @@
       "newHere": "New connection here…",
       "newSubfolder": "New sub-folder…",
       "newConnection": "New connection…",
-      "newFolder": "New folder…"
+      "newFolder": "New folder…",
+      "copyIp": "Copy IP"
     },
     "notesAria_one": "{{count}} note",
     "notesAria_other": "{{count}} notes",
@@ -1790,5 +1793,9 @@
       "dismiss": "Dismiss",
       "userUnknown": "unknown"
     }
+  },
+  "clipboard": {
+    "copied": "Copied {{host}}",
+    "failed": "Could not copy to the clipboard."
   }
 }

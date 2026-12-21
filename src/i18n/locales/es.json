@@ -245,7 +245,9 @@
     "newLocal": "Nuevo terminal local",
     "newLocalHint": "Nuevo terminal local (clic derecho para elegir una shell)",
     "closeNamed": "Cerrar {{title}}",
-    "closeKey": "Cerrar ({{key}})"
+    "closeKey": "Cerrar ({{key}})",
+    "copyIp": "Copiar IP",
+    "nameField": "Nombre de la pestaña"
   },
   "rename": {
     "title": "Renombrar pestaña",
@@ -429,7 +431,8 @@
       "newHere": "Nueva conexión aquí…",
       "newSubfolder": "Nueva subcarpeta…",
       "newConnection": "Nueva conexión…",
-      "newFolder": "Nueva carpeta…"
+      "newFolder": "Nueva carpeta…",
+      "copyIp": "Copiar IP"
     },
     "notesAria_one": "{{count}} nota",
     "notesAria_many": "{{count}} notas",
@@ -1861,5 +1864,9 @@
       "dismiss": "Descartar",
       "userUnknown": "desconocido"
     }
+  },
+  "clipboard": {
+    "copied": "Copiado: {{host}}",
+    "failed": "No se pudo copiar al portapapeles."
   }
 }

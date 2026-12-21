@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { __setBackendForTests } from '../../shared/ipc';
 import type { Folder } from '../../shared/types';
 import { conn, mountApp, press } from '../../test/appHarness';
@@ -332,5 +332,67 @@ describe('folder context menu and the nesting limit', () => {
     expect(kids[0]).toBe('i');
     expect(kids.at(-1)).toBe('i');
     expect(kids.join('')).not.toContain('--');
+  });
+});
+
+describe('context menu: Copy IP and ordering entries', () => {
+  const clipboard = () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    return writeText;
+  };
+
+  it('a connection offers Copy IP right after Connect and copies its host', async () => {
+    const writeText = clipboard();
+    mountApp({
+      connections: [
+        conn('a', 'alpha', { host: 'alpha.example.com' }),
+        conn('b', 'v6', { host: '2001:db8::7' }),
+      ],
+    });
+    await screen.findByText('alpha');
+    fireEvent.contextMenu(row('alpha'));
+    const items = (await screen.findAllByRole('menuitem')).map((i) => i.textContent ?? '');
+    expect(items[0]).toMatch(/Connect/);
+    expect(items[1]).toMatch(/Copy IP/);
+    fireEvent.click(screen.getByRole('menuitem', { name: /Copy IP/ }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('alpha.example.com'));
+    expect(await screen.findByText('Copied alpha.example.com')).toBeTruthy();
+
+    fireEvent.contextMenu(row('v6'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Copy IP/ }));
+    await waitFor(() => expect(writeText).toHaveBeenLastCalledWith('2001:db8::7'));
+  });
+
+  it('shows an error instead of a success toast when the clipboard is unavailable', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+      configurable: true,
+    });
+    mountApp({ connections: [conn('a', 'alpha')] });
+    await screen.findByText('alpha');
+    fireEvent.contextMenu(row('alpha'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Copy IP/ }));
+    expect(await screen.findByText('Could not copy to the clipboard.')).toBeTruthy();
+  });
+
+  it('folders have no Copy IP', async () => {
+    mountApp({ folders: [fld('f', 'Prod')], connections: [] });
+    await screen.findByText('Prod');
+    fireEvent.contextMenu(row('Prod'));
+    await screen.findByRole('menuitem', { name: /Rename/ });
+    expect(screen.queryByRole('menuitem', { name: /Copy IP/ })).toBeNull();
+  });
+
+  it('Move up / Move down are hidden for connections and folders; Move to… stays', async () => {
+    mountApp({ folders: [fld('f', 'Prod')], connections: [conn('a', 'alpha')] });
+    await screen.findByText('alpha');
+    for (const name of ['alpha', 'Prod']) {
+      fireEvent.contextMenu(row(name));
+      await screen.findByRole('menuitem', { name: /Move to/ });
+      expect(screen.queryByRole('menuitem', { name: /Move up/ })).toBeNull();
+      expect(screen.queryByRole('menuitem', { name: /Move down/ })).toBeNull();
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    }
   });
 });

@@ -13,7 +13,6 @@ import {
   closeOtherTabsForHost,
   closeTabsToTheRight,
   duplicateTab,
-  renameTabDialog,
   tabColorsDialog,
   tunnelsDialog,
   requestCloseTab,
@@ -21,6 +20,8 @@ import {
 } from '../../app/actions';
 import { notify } from '../../components/Toasts';
 import { showNotesOfTab } from '../notes/open';
+import { copyHost } from '../connections/copyHost';
+import { useConnections } from '../connections/store';
 import { useShortcutLabel } from '../settings/shortcutState';
 import { shownTabs } from './layout';
 import { moveToNewPane, splitFocused } from './splitActions';
@@ -58,17 +59,36 @@ export function TabBar() {
   const layout = useTabs((s) => s.layout);
   const visible = new Set(shownTabs(layout));
   const [menu, setMenu] = useState<{ x: number; y: number; entries: MenuEntry[] } | null>(null);
+  /** The tab whose title is being edited in place (at most one). */
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const openMenu = (tab: Tab, x: number, y: number) => {
     const all = useTabs.getState().tabs;
     const index = all.findIndex((t) => t.id === tab.id);
     const sameHost = tabsForSameConnection(tab.id);
+    // The host of the saved connection THIS tab was opened from (local shells have none).
+    const host =
+      tab.kind === 'ssh'
+        ? useConnections.getState().tree.connections.find((c) => c.id === tab.connectionId)?.host
+        : undefined;
     const entries: MenuEntry[] = [
+      ...(host
+        ? ([
+            {
+              kind: 'item',
+              label: t('tabs.copyIp'),
+              icon: 'copy',
+              onSelect: () => void copyHost(host),
+            },
+            { kind: 'separator' },
+          ] as MenuEntry[])
+        : []),
       {
         kind: 'item',
         label: t('tabs.rename'),
         icon: 'edit',
-        onSelect: () => renameTabDialog(tab.id),
+        // inline rename (the old dialog component still exists but is no longer opened from here)
+        onSelect: () => setEditingId(tab.id),
       },
       {
         kind: 'item',
@@ -285,6 +305,8 @@ export function TabBar() {
                 tab={tab}
                 active={tab.id === activeId}
                 shown={visible.has(tab.id)}
+                editing={editingId === tab.id}
+                onEdit={setEditingId}
                 onActivate={activate}
                 onMenu={openMenu}
               />
@@ -322,6 +344,8 @@ function SortableTab({
   tab,
   active,
   shown,
+  editing,
+  onEdit,
   onActivate,
   onMenu,
 }: {
@@ -329,6 +353,9 @@ function SortableTab({
   active: boolean;
   /** The tab is visible in a pane of a split. */
   shown: boolean;
+  /** The title is an input right now. */
+  editing: boolean;
+  onEdit: (id: string | null) => void;
   onActivate: (id: string) => void;
   onMenu: (tab: Tab, x: number, y: number) => void;
 }) {
@@ -336,6 +363,7 @@ function SortableTab({
   const closeLabel = useShortcutLabel('closeTab');
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: tab.id,
+    disabled: editing, // no accidental tab drags while typing
   });
   return (
     <div
@@ -368,7 +396,19 @@ function SortableTab({
         data-status={tab.status}
         aria-label={t(`status.${tab.status}`)}
       />
-      <span className="tab-title">{tab.title}</span>
+      {editing ? (
+        <TabTitleEditor tab={tab} onDone={() => onEdit(null)} />
+      ) : (
+        <span
+          className="tab-title"
+          onDoubleClick={(e) => {
+            e.stopPropagation();
+            onEdit(tab.id);
+          }}
+        >
+          {tab.title}
+        </span>
+      )}
       <button
         className="icon-btn"
         aria-label={t('tabs.closeNamed', { title: tab.title })}
@@ -382,5 +422,60 @@ function SortableTab({
         <Icon name="close" size={12} />
       </button>
     </div>
+  );
+}
+
+/**
+ * Inline rename: Enter or blur saves, Escape cancels, a blank name keeps the
+ * old one. It renames this tab only (`renameTab` writes the tab's own
+ * `customTitle`); the saved connection and other tabs are never touched.
+ */
+function TabTitleEditor({ tab, onDone }: { tab: Tab; onDone: () => void }) {
+  const { t } = useTranslation();
+  const renameTab = useTabs((s) => s.renameTab);
+  const input = useRef<HTMLInputElement>(null);
+  const finished = useRef(false);
+
+  useEffect(() => {
+    input.current?.focus();
+    input.current?.select();
+  }, []);
+
+  const finish = (save: boolean) => {
+    if (finished.current) return;
+    finished.current = true;
+    const value = input.current?.value.trim() ?? '';
+    if (save && value !== '' && value !== tab.title) {
+      // Typing the saved name again simply returns to following it.
+      renameTab(tab.id, value === tab.defaultTitle ? null : value);
+    }
+    onDone();
+  };
+
+  return (
+    <input
+      ref={input}
+      className="tab-title-input"
+      defaultValue={tab.title}
+      maxLength={128}
+      aria-label={t('tabs.nameField')}
+      spellCheck={false}
+      onPointerDown={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+      onContextMenu={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        e.stopPropagation(); // typing must not trigger tab or app shortcuts
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          finish(true);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          finish(false);
+        }
+      }}
+      onBlur={() => finish(true)}
+    />
   );
 }

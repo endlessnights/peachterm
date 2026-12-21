@@ -31,6 +31,7 @@ import { addNoteToConnection, showNotesOfConnection } from '../notes/open';
 import type { ConnectionTree, ItemRef } from '../../shared/types';
 import { useShortcutLabel } from '../settings/shortcutState';
 import { useTabs, type TabStatus } from '../sessions/store';
+import { copyHost } from './copyHost';
 import { planDrop, zoneFor, type DropPlan } from './dropTarget';
 import { inDisplayOrder, rangeKeys, siblingKeys, stepKey, toggleKey } from './selection';
 import { SidebarRow, type DropMark } from './SidebarRow';
@@ -67,6 +68,9 @@ function useConnectionStatuses(): Map<string, TabStatus> {
     return map;
   }, [tabs]);
 }
+
+/** Context-menu entries for moving an item one step; reordering is done by drag and drop. */
+const SHOW_MOVE_UP_DOWN = false;
 
 interface DragState {
   items: ItemRef[];
@@ -291,18 +295,24 @@ export function Sidebar({ width }: { width: number }) {
         icon: 'folder',
         onSelect: () => requestMoveItems([row.ref]),
       },
-      {
-        kind: 'item',
-        label: t('conn.menu.moveUp'),
-        shortcut: 'Alt+↑',
-        onSelect: () => moveRelative(-1, row),
-      },
-      {
-        kind: 'item',
-        label: t('conn.menu.moveDown'),
-        shortcut: 'Alt+↓',
-        onSelect: () => moveRelative(1, row),
-      },
+      // Hidden while drag and drop is the primary way to reorder. The handlers
+      // stay (and Alt+↑/↓ still works); flip SHOW_MOVE_UP_DOWN to bring them back.
+      ...(SHOW_MOVE_UP_DOWN
+        ? ([
+            {
+              kind: 'item',
+              label: t('conn.menu.moveUp'),
+              shortcut: 'Alt+↑',
+              onSelect: () => moveRelative(-1, row),
+            },
+            {
+              kind: 'item',
+              label: t('conn.menu.moveDown'),
+              shortcut: 'Alt+↓',
+              onSelect: () => moveRelative(1, row),
+            },
+          ] as MenuEntry[])
+        : []),
     ];
     const remove: MenuEntry = {
       kind: 'item',
@@ -315,6 +325,12 @@ export function Sidebar({ width }: { width: number }) {
       const c = row.node.connection;
       return [
         { kind: 'item', label: t('conn.menu.connect'), icon: 'plug', onSelect: () => connect(c) },
+        {
+          kind: 'item',
+          label: t('conn.menu.copyIp'),
+          icon: 'copy',
+          onSelect: () => void copyHost(c.host),
+        },
         { kind: 'separator' },
         ...common,
         {

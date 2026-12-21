@@ -75,7 +75,13 @@ export const SidebarRow = memo(function SidebarRow(props: RowProps) {
       aria-level={row.depth + 1}
       aria-selected={selected}
       aria-expanded={isFolder ? row.expanded : undefined}
-      style={{ paddingLeft: 6 + row.depth * 14 + (isFolder ? 0 : 18) }}
+      style={
+        {
+          paddingLeft: 6 + row.depth * 14 + (isFolder ? 0 : 18),
+          // where the drop indicator line starts, so it follows the nesting
+          '--indent': `${6 + row.depth * 14}px`,
+        } as React.CSSProperties
+      }
       title={title}
       onClick={(e) => props.onClick(row, e)}
       onDoubleClick={() => props.onDoubleClick(row)}

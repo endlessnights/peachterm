@@ -66,7 +66,9 @@
       "autoUpdates": "Automatski proveravaj ažuriranja",
       "autoUpdatesHint": "Povremeno proverava nove verzije programa PeachTerm. Ažuriranja se nikada ne instaliraju automatski.",
       "tabs": "Kartice",
-      "confirmClose": "Pitaj pre zatvaranja povezane kartice"
+      "confirmClose": "Pitaj pre zatvaranja povezane kartice",
+      "showSplitActions": "Prikaži dodatne radnje podele u meniju kartica",
+      "showSplitActionsHint": "Prikaži komande za pravljenje i raspoređivanje okana u kontekstnom meniju kartica."
     },
     "language": {
       "heading": "Jezik",

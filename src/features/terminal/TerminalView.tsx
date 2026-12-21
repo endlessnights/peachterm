@@ -449,13 +449,17 @@ export function TerminalView({ tab, active }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // The palette shown: the tab's own, or the one being previewed in the colours dialog.
+  const preview = useTabs((s) => s.colorPreview);
+  const shownColors = preview?.tabId === tab.id ? preview.colors : tab.colors;
+
   // Appearance settings apply live.
   useEffect(() => {
     const term = termRef.current;
     if (!term) return;
     // Colours only: no remount, reconnect or scrollback reset.
-    colorsRef.current = tab.colors;
-    term.options.theme = terminalTheme(settings, tab.colors);
+    colorsRef.current = shownColors;
+    term.options.theme = terminalTheme(settings, shownColors);
     term.options.fontFamily = settings.terminalFontFamily;
     term.options.fontSize = effectiveFontSize(settings);
     term.options.lineHeight = settings.terminalLineHeight;
@@ -465,7 +469,7 @@ export function TerminalView({ tab, active }: Props) {
     } catch {
       /* hidden */
     }
-  }, [settings, tab.colors]);
+  }, [settings, shownColors]);
 
   // Fit and focus when this tab is shown.
   useEffect(() => {

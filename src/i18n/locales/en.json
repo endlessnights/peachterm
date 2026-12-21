@@ -66,7 +66,9 @@
       "autoUpdates": "Automatically check for updates",
       "autoUpdatesHint": "Check for new PeachTerm versions periodically. Updates are never installed automatically.",
       "tabs": "Tabs",
-      "confirmClose": "Confirm before closing a connected tab"
+      "confirmClose": "Confirm before closing a connected tab",
+      "showSplitActions": "Show additional split actions in the tab menu",
+      "showSplitActionsHint": "Show the commands for creating and placing panes in the tab context menu."
     },
     "language": {
       "heading": "Language",

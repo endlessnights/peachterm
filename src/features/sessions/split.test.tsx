@@ -5,10 +5,12 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest';
 import { runAction } from '../../app/commands';
 import type { MockSsh } from '../../shared/mockBackend';
+import { DEFAULT_SETTINGS } from '../../shared/types';
 import { conn, mountApp } from '../../test/appHarness';
 import { fakeTerminals } from '../../test/setup';
 import { useDrag } from './dragStore';
 import { MAX_LEAVES, countLeaves, findLeafByTab, leaves, place, validate } from './layout';
+import { useSettings } from '../settings/store';
 import { useTabs } from './store';
 
 const seed = () => ({
@@ -335,8 +337,72 @@ describe('moving tabs between panes (drag-and-drop commands)', () => {
     expect(document.querySelector('.drop-preview')).toBeNull();
   });
 
+  const setSplitActions = (on: boolean) =>
+    act(() =>
+      useSettings.setState((s) => ({
+        settings: { ...s.settings, general: { ...s.settings.general, showSplitActions: on } },
+      })),
+    );
+  const menuLabels = () =>
+    within(screen.getByRole('menu'))
+      .getAllByRole('menuitem')
+      .map((m) => m.textContent);
+  const SPLIT_ONLY = [
+    'Split Horizontally',
+    'Split Vertically',
+    'Show in New Pane: Left',
+    'Show in New Pane: Right',
+    'Show in New Pane: Above',
+    'Show in New Pane: Below',
+  ];
+
+  it('hides the split-creating commands by default but keeps "Remove from Split"', async () => {
+    const { open } = await mount();
+    await open('alpha');
+    expect(DEFAULT_SETTINGS.general.showSplitActions).toBe(false);
+    expect(useSettings.getState().settings.general.showSplitActions).toBe(false);
+    fireEvent.contextMenu(screen.getAllByRole('tab')[0]!);
+    const labels = menuLabels();
+    for (const hidden of SPLIT_ONLY) expect(labels).not.toContain(hidden);
+    expect(labels).toContain('Remove from Split');
+    expect(labels).toContain('Close Tab'); // the rest of the menu is untouched
+  });
+
+  it('shows every split command at once when the setting is turned on, and hides them again', async () => {
+    const { open } = await mount();
+    await open('alpha');
+    setSplitActions(true);
+    fireEvent.contextMenu(screen.getAllByRole('tab')[0]!);
+    for (const shownLabel of SPLIT_ONLY) expect(menuLabels()).toContain(shownLabel);
+    expect(menuLabels()).toContain('Remove from Split');
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    setSplitActions(false);
+    fireEvent.contextMenu(screen.getAllByRole('tab')[0]!);
+    for (const hidden of SPLIT_ONLY) expect(menuLabels()).not.toContain(hidden);
+  });
+
+  it('an existing split can always be undone from the menu, whatever the setting', async () => {
+    const { ssh, a, b } = await three();
+    act(() => useTabs.getState().activate(a.id));
+    setSplitActions(true);
+    fireEvent.contextMenu(screen.getAllByRole('tab')[1]!);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Show in New Pane: Right' }));
+    expect(shown()).toEqual([a.id, b.id]);
+    setSplitActions(false);
+    fireEvent.contextMenu(screen.getAllByRole('tab')[1]!);
+    expect(menuLabels()).not.toContain('Show in New Pane: Right');
+    expect(screen.getByRole('menuitem', { name: 'Remove from Split' })).toHaveProperty(
+      'disabled',
+      false,
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Remove from Split' }));
+    expect(layout()).toBeNull();
+    expect(ssh.closes).toEqual([]);
+  });
+
   it('the tab context menu offers the same moves', async () => {
     const { ssh, a, b } = await three();
+    setSplitActions(true);
     act(() => useTabs.getState().activate(a.id));
     fireEvent.contextMenu(screen.getAllByRole('tab')[1]!);
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Show in New Pane: Right' }));

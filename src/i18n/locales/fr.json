@@ -66,7 +66,9 @@
       "autoUpdates": "Rechercher automatiquement les mises à jour",
       "autoUpdatesHint": "Rechercher périodiquement de nouvelles versions de PeachTerm. Les mises à jour ne sont jamais installées automatiquement.",
       "tabs": "Onglets",
-      "confirmClose": "Demander confirmation avant de fermer un onglet connecté"
+      "confirmClose": "Demander confirmation avant de fermer un onglet connecté",
+      "showSplitActions": "Afficher les actions de division supplémentaires dans le menu des onglets",
+      "showSplitActionsHint": "Afficher les commandes de création et de placement de volets dans le menu contextuel des onglets."
     },
     "language": {
       "heading": "Langue",

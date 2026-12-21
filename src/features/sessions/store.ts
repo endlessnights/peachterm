@@ -108,6 +108,9 @@ interface TabsState {
   renameTab: (id: string, title: string | null) => void;
   /** Per-tab terminal palette; `null` follows the global setting. Touches nothing else. */
   setTabColors: (id: string, colors: string | null) => void;
+  /** Temporary palette shown while the colours dialog is open; never persisted. */
+  colorPreview: { tabId: string; colors: string | null } | null;
+  setColorPreview: (preview: { tabId: string; colors: string | null } | null) => void;
   setStatus: (id: string, status: TabStatus) => void;
   setSession: (id: string, sessionId: string | null) => void;
   setSftp: (id: string, sftp: Tab['sftp']) => void;
@@ -380,6 +383,9 @@ export const useTabs = create<TabsState>((set, get) => ({
       tabs.splice(to, 0, moved!);
       return { tabs };
     }),
+
+  colorPreview: null,
+  setColorPreview: (colorPreview) => set({ colorPreview }),
 
   setTabColors: (id, colors) =>
     set((s) => ({ tabs: s.tabs.map((t) => (t.id === id ? { ...t, colors } : t)) })),

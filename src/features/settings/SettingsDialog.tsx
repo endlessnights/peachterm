@@ -268,6 +268,15 @@ function GeneralPage({ draft, patch }: PageProps) {
         />
         {t('settings.general.confirmClose')}
       </label>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={g.showSplitActions}
+          onChange={(e) => patch('general', { showSplitActions: e.target.checked })}
+        />
+        {t('settings.general.showSplitActions')}
+      </label>
+      <p className="hint">{t('settings.general.showSplitActionsHint')}</p>
     </>
   );
 }

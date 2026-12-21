@@ -1,7 +1,7 @@
 // Copyright 2026 Bakhti Baymukhamedov
 // SPDX-License-Identifier: Apache-2.0
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Dialog } from '../../components/Dialog';
 import { useSettings } from '../settings/store';
 import { PRESETS, PRESET_ORDER, effectivePreset } from '../terminal/palettes';
@@ -17,21 +17,34 @@ export function TabColorsDialog({ tabId, onClose }: { tabId: string; onClose: ()
   const { t } = useTranslation();
   const tab = useTabs((s) => s.tabs.find((t) => t.id === tabId));
   const setTabColors = useTabs((s) => s.setTabColors);
+  const setColorPreview = useTabs((s) => s.setColorPreview);
   const appearance = useSettings((s) => s.settings.appearance);
   const [choice, setChoice] = useState<string | null>(tab?.colors ?? null);
+  // Whatever way the dialog goes away, a temporary preview never outlives it.
+  useEffect(() => () => useTabs.getState().setColorPreview(null), []);
   if (!tab) return null;
+  const choose = (next: string | null) => {
+    setChoice(next);
+    // Preview only: this tab's colours on screen, nothing saved, nothing reconnected.
+    setColorPreview({ tabId, colors: next });
+  };
+  const cancel = () => {
+    setColorPreview(null);
+    onClose();
+  };
   const global = PRESETS[effectivePreset(appearance)].name;
   const apply = () => {
     setTabColors(tabId, choice);
+    setColorPreview(null);
     onClose();
   };
   return (
     <Dialog
       title={t('tabColors.title')}
-      onClose={onClose}
+      onClose={cancel}
       footer={
         <>
-          <button className="btn" onClick={onClose}>
+          <button className="btn" onClick={cancel}>
             {t('common.cancel')}
           </button>
           <button className="btn btn-primary" onClick={apply}>
@@ -48,7 +61,7 @@ export function TabColorsDialog({ tabId, onClose }: { tabId: string; onClose: ()
               type="radio"
               name="tab-colors"
               checked={choice === null}
-              onChange={() => setChoice(null)}
+              onChange={() => choose(null)}
             />
             {t('tabColors.follow', { name: global })}
           </label>
@@ -58,7 +71,7 @@ export function TabColorsDialog({ tabId, onClose }: { tabId: string; onClose: ()
                 type="radio"
                 name="tab-colors"
                 checked={choice === id}
-                onChange={() => setChoice(id)}
+                onChange={() => choose(id)}
               />
               {PRESETS[id].name}
             </label>

@@ -362,7 +362,7 @@ describe('Copy IP from a tab', () => {
       /Duplicate Tab/,
       /Close Tab/,
       /Close Other Tabs/,
-      /Split Horizontally/,
+      /Remove from Split/,
     ]) {
       expect(await screen.findAllByRole('menuitem', { name })).not.toHaveLength(0);
     }

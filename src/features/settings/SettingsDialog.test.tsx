@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { openSettings } from '../../app/dialogs';
 import { __setBackendForTests } from '../../shared/ipc';
 import { lastSaved, mountApp } from '../../test/appHarness';
+import { useSettings } from './store';
 
 afterEach(() => __setBackendForTests(null));
 
@@ -137,5 +138,26 @@ describe('Apply / OK / Cancel', () => {
     await waitFor(() => expect(screen.getByRole('dialog', { name: 'Einstellungen' })).toBeTruthy());
     expect(screen.getByRole('button', { name: 'Anwenden' })).toBeTruthy();
     expect(screen.queryByText(/Restart PeachTerm/)).toBeNull();
+  });
+});
+
+describe('Tabs: additional split actions', () => {
+  it('is off by default, is stored by Apply and shows the tab-menu commands without a restart', async () => {
+    const backend = mountApp({ connections: [] }).backend as unknown as { saves: unknown[] };
+    const dialog = await open('general');
+    const box = within(dialog).getByRole('checkbox', {
+      name: 'Show additional split actions in the tab menu',
+    }) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    expect(
+      within(dialog).getByText(
+        'Show the commands for creating and placing panes in the tab context menu.',
+      ),
+    ).toBeTruthy();
+    fireEvent.click(box);
+    fireEvent.click(button(dialog, 'Apply'));
+    await waitFor(() => expect(backend.saves).toHaveLength(1));
+    expect(lastSaved(backend as never)!.general.showSplitActions).toBe(true);
+    expect(useSettings.getState().settings.general.showSplitActions).toBe(true);
   });
 });

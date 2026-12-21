@@ -79,6 +79,9 @@ pub struct GeneralSettings {
     pub recent_sessions_limit: u32,
     /// Show the bottom status bar.
     pub show_status_bar: bool,
+    /// Show the split-creating and pane-placing commands in the tab context menu
+    /// ("Remove from split" is always there). Off by default.
+    pub show_split_actions: bool,
     /// Look for a new version now and then. Never installs anything by itself.
     pub check_updates: bool,
 }
@@ -92,6 +95,7 @@ impl Default for GeneralSettings {
             language: "system".into(),
             recent_sessions_limit: 3,
             show_status_bar: true,
+            show_split_actions: false,
             check_updates: true,
         }
     }
@@ -819,6 +823,10 @@ mod tests {
         let store = SettingsStore::open(path).unwrap();
         let s = store.get().unwrap();
         assert!(!s.general.show_status_bar);
+        assert!(
+            !s.general.show_split_actions,
+            "off unless the file says otherwise"
+        );
         assert_eq!(s.general.recent_sessions_limit, 9);
         assert_eq!(s.appearance.theme, ThemeMode::Light);
         assert_eq!(s.appearance.terminal_font_size, 18);
@@ -1047,5 +1055,18 @@ mod terminal_color_tests {
             s.appearance.terminal_colors.preset = (*id).into();
             assert_eq!(&s.normalized().appearance.terminal_colors.preset, id);
         }
+    }
+
+    #[test]
+    fn split_actions_setting_defaults_off_and_survives_a_restart() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        let store = SettingsStore::open(path.clone()).unwrap();
+        assert!(!store.get().unwrap().general.show_split_actions);
+        let mut s = store.get().unwrap();
+        s.general.show_split_actions = true;
+        store.save(s).unwrap();
+        let reopened = SettingsStore::open(path).unwrap();
+        assert!(reopened.get().unwrap().general.show_split_actions);
     }
 }

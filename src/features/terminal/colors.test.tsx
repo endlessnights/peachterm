@@ -571,6 +571,84 @@ describe('per-session terminal colours', () => {
     expect(bgs()).toEqual(['#06140a', '#121212']);
   });
 
+  describe('live preview in the colours dialog', () => {
+    const openDialog = async (n: number) => {
+      fireEvent.contextMenu(screen.getAllByRole('tab')[n]!);
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Terminal Colors…' }));
+      return screen.findByRole('dialog', { name: 'Terminal colours' });
+    };
+
+    it('applies each choice at once to this terminal only, without saving or reconnecting', async () => {
+      const { ssh } = await two();
+      const dialog = await openDialog(0);
+      fireEvent.click(within(dialog).getByRole('radio', { name: 'Green Phosphor' }));
+      await waitFor(() => expect(bgs()).toEqual(['#06140a', '#121212']));
+      fireEvent.click(within(dialog).getByRole('radio', { name: 'Nord' }));
+      await waitFor(() => expect(bgs()).toEqual(['#2e3440', '#121212']));
+      // nothing stored: the tab's own setting and the app theme are untouched
+      expect(useTabs.getState().tabs[0]!.colors).toBeNull();
+      expect(document.documentElement.dataset.theme).toBe('dark');
+      expect(ssh.opens).toHaveLength(2);
+      expect(ssh.closes).toEqual([]);
+    });
+
+    it('Cancel, the close button and Escape restore the original palette', async () => {
+      await two();
+      act(() => useTabs.getState().setTabColors(useTabs.getState().tabs[0]!.id, 'nord'));
+      await waitFor(() => expect(bgs()).toEqual(['#2e3440', '#121212']));
+      const closers: ((d: HTMLElement) => void)[] = [
+        (d) => fireEvent.click(within(d).getByRole('button', { name: 'Cancel' })),
+        (d) => fireEvent.click(within(d).getByRole('button', { name: 'Close' })),
+        (d) => fireEvent.keyDown(d, { key: 'Escape' }),
+      ];
+      for (const close of closers) {
+        const dialog = await openDialog(0);
+        fireEvent.click(within(dialog).getByRole('radio', { name: 'Green Phosphor' }));
+        await waitFor(() => expect(bgs()[0]).toBe('#06140a'));
+        close(dialog);
+        await waitFor(() => expect(bgs()).toEqual(['#2e3440', '#121212']));
+        expect(useTabs.getState().colorPreview).toBeNull();
+        expect(useTabs.getState().tabs[0]!.colors).toBe('nord');
+      }
+    });
+
+    it('OK keeps the chosen palette and stores it for this tab only', async () => {
+      await two();
+      const dialog = await openDialog(1);
+      fireEvent.click(within(dialog).getByRole('radio', { name: 'Green Phosphor' }));
+      fireEvent.click(within(dialog).getByRole('radio', { name: 'Nord' }));
+      fireEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
+      await waitFor(() => expect(useTabs.getState().tabs[1]!.colors).toBe('nord'));
+      expect(bgs()).toEqual(['#121212', '#2e3440']);
+      expect(useTabs.getState().tabs[0]!.colors).toBeNull();
+      expect(useTabs.getState().colorPreview).toBeNull();
+    });
+
+    it('"Follow Global Theme" previews the application palette and is saved as inheritance', async () => {
+      await two();
+      act(() => useTabs.getState().setTabColors(useTabs.getState().tabs[0]!.id, 'nord'));
+      const dialog = await openDialog(0);
+      fireEvent.click(within(dialog).getByRole('radio', { name: /Follow Global Theme/ }));
+      await waitFor(() => expect(bgs()).toEqual(['#121212', '#121212']));
+      expect(useTabs.getState().tabs[0]!.colors).toBe('nord'); // not saved yet
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => expect(bgs()).toEqual(['#2e3440', '#121212']));
+      const again = await openDialog(0);
+      fireEvent.click(within(again).getByRole('radio', { name: /Follow Global Theme/ }));
+      fireEvent.click(within(again).getByRole('button', { name: 'OK' }));
+      await waitFor(() => expect(useTabs.getState().tabs[0]!.colors).toBeNull());
+      expect(bgs()).toEqual(['#121212', '#121212']);
+    });
+
+    it('a preview is never written into the saved workspace layout', async () => {
+      await two();
+      const dialog = await openDialog(0);
+      fireEvent.click(within(dialog).getByRole('radio', { name: 'Green Phosphor' }));
+      const { tabs, activeId, layout, focusLeaf } = useTabs.getState();
+      expect(toLayout(tabs, activeId, layout, focusLeaf).tabs[0]!.colors).toBeNull();
+    });
+  });
+
   it('is remembered with the workspace as a preset id only, and never invents one', () => {
     useTabs.setState({ tabs: [], activeId: null, layout: null, focusLeaf: null });
     const id = useTabs.getState().openLocal({ id: 'pwsh', name: 'PowerShell 7', kind: 'local' });

@@ -66,6 +66,7 @@ export function TabBar() {
     const all = useTabs.getState().tabs;
     const index = all.findIndex((t) => t.id === tab.id);
     const sameHost = tabsForSameConnection(tab.id);
+    const showSplitActions = useSettings.getState().settings.general.showSplitActions;
     // The host of the saved connection THIS tab was opened from (local shells have none).
     const host =
       tab.kind === 'ssh'
@@ -116,44 +117,50 @@ export function TabBar() {
           ] as MenuEntry[])
         : []),
       { kind: 'separator' },
-      {
-        kind: 'item',
-        label: t('tabs.splitH'),
-        icon: 'splitHorizontal',
-        onSelect: () => {
-          useTabs.getState().activate(tab.id);
-          splitFocused('horizontal');
-        },
-      },
-      {
-        kind: 'item',
-        label: t('tabs.splitV'),
-        icon: 'splitVertical',
-        onSelect: () => {
-          useTabs.getState().activate(tab.id);
-          splitFocused('vertical');
-        },
-      },
-      {
-        kind: 'item',
-        label: t('tabs.paneLeft'),
-        onSelect: () => moveToNewPane(tab.id, 'left'),
-      },
-      {
-        kind: 'item',
-        label: t('tabs.paneRight'),
-        onSelect: () => moveToNewPane(tab.id, 'right'),
-      },
-      {
-        kind: 'item',
-        label: t('tabs.paneTop'),
-        onSelect: () => moveToNewPane(tab.id, 'top'),
-      },
-      {
-        kind: 'item',
-        label: t('tabs.paneBottom'),
-        onSelect: () => moveToNewPane(tab.id, 'bottom'),
-      },
+      // Hidden unless Settings → General → "additional split actions" is on; the
+      // handlers stay either way. "Remove from split" below is always offered.
+      ...(showSplitActions
+        ? ([
+            {
+              kind: 'item',
+              label: t('tabs.splitH'),
+              icon: 'splitHorizontal',
+              onSelect: () => {
+                useTabs.getState().activate(tab.id);
+                splitFocused('horizontal');
+              },
+            },
+            {
+              kind: 'item',
+              label: t('tabs.splitV'),
+              icon: 'splitVertical',
+              onSelect: () => {
+                useTabs.getState().activate(tab.id);
+                splitFocused('vertical');
+              },
+            },
+            {
+              kind: 'item',
+              label: t('tabs.paneLeft'),
+              onSelect: () => moveToNewPane(tab.id, 'left'),
+            },
+            {
+              kind: 'item',
+              label: t('tabs.paneRight'),
+              onSelect: () => moveToNewPane(tab.id, 'right'),
+            },
+            {
+              kind: 'item',
+              label: t('tabs.paneTop'),
+              onSelect: () => moveToNewPane(tab.id, 'top'),
+            },
+            {
+              kind: 'item',
+              label: t('tabs.paneBottom'),
+              onSelect: () => moveToNewPane(tab.id, 'bottom'),
+            },
+          ] as MenuEntry[])
+        : []),
       {
         kind: 'item',
         label: t('tabs.removeFromSplit'),

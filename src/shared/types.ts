@@ -156,6 +156,8 @@ export interface Settings {
     recentSessionsLimit: number;
     /** The bottom status bar (connection tracking and logging do not depend on it). */
     showStatusBar: boolean;
+    /** Split-creating commands in the tab menu ("Remove from split" is always shown). */
+    showSplitActions: boolean;
     /** Look for new versions now and then (never installs by itself). */
     checkUpdates: boolean;
   };
@@ -398,6 +400,7 @@ export const DEFAULT_SETTINGS: Settings = {
     language: 'system',
     recentSessionsLimit: 3,
     showStatusBar: true,
+    showSplitActions: false,
     checkUpdates: true,
   },
   appearance: {

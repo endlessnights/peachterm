@@ -24,19 +24,36 @@ const names = async () =>
     .map((o) => o.querySelector('.sftp-name span:last-child')?.textContent);
 
 describe('SFTP panel', () => {
-  it('starts on its own after login and lists the login directory, hiding dotfiles', async () => {
+  it('starts on its own after login and lists the login directory, hidden files included by default', async () => {
     const { ssh } = await openSession();
-    await waitFor(async () => expect(await names()).toEqual(['etc', 'home', 'readme.txt']));
+    await waitFor(async () =>
+      expect(await names()).toEqual(['etc', 'home', '.profile', 'readme.txt']),
+    );
     expect(ssh.sftp.lists[0]).toBeNull();
     expect(screen.getByRole('textbox', { name: 'Remote path' })).toHaveProperty('value', '/');
+    expect(screen.getByRole('button', { name: 'Show hidden files' })).toHaveProperty(
+      'ariaPressed',
+      'true',
+    );
   });
 
-  it('shows hidden files when asked and remembers the choice in the settings', async () => {
+  it('an explicit "hide hidden files" choice is respected and the toggle shows it', async () => {
+    await openSession({
+      settings: (s) => ({ ...s, sftp: { ...s.sftp, showHidden: false } }),
+    });
+    await waitFor(async () => expect(await names()).toEqual(['etc', 'home', 'readme.txt']));
+    expect(screen.getByRole('button', { name: 'Show hidden files' })).toHaveProperty(
+      'ariaPressed',
+      'false',
+    );
+  });
+
+  it('hides hidden files when asked and remembers the choice in the settings', async () => {
     const { ssh, backend } = await openSession();
-    await names();
-    fireEvent.click(screen.getByRole('button', { name: 'Show hidden files' }));
     await waitFor(async () => expect(await names()).toContain('.profile'));
-    expect(lastSaved(backend)?.sftp.showHidden).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Show hidden files' }));
+    await waitFor(async () => expect(await names()).not.toContain('.profile'));
+    expect(lastSaved(backend)?.sftp.showHidden).toBe(false);
     expect(ssh.sftp.lists).toHaveLength(1); // no refetch needed
   });
 

@@ -421,7 +421,7 @@ export const DEFAULT_SETTINGS: Settings = {
     preferredAuth: 'password',
   },
   monitoring: { enabled: false, intervalSecs: 10, cpu: true, ram: true, disk: true, uptime: true },
-  sftp: { defaultPosition: 'right', defaultVisible: true, confirmDelete: true, showHidden: false },
+  sftp: { defaultPosition: 'right', defaultVisible: true, confirmDelete: true, showHidden: true },
   editor: { program: null, args: ['{file}'], tempDir: null },
   terminal: {
     copyMode: 'selection',

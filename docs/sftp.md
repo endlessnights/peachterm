@@ -15,7 +15,8 @@ No FTP, FTPS or WebDAV are implemented.
   other, plus whether a symlink points to a directory), size, mtime and
   permission bits. Sorting and the hidden-file filter live in the UI
   (`features/sftp/model.ts`): directories first, natural order, by name / size /
-  time. The "show hidden files" choice is saved in `settings.sftp.showHidden`.
+  time. The "show hidden files" choice is saved in `settings.sftp.showHidden`; it is **on by default**
+  (a missing value counts as on, an explicit `false` in an existing `settings.json` is kept).
 - Create folder, rename (same directory only, never replaces an existing item),
   delete (files, symlinks — the link itself, never the target — and directory
   trees, bounded by depth and item count). Deleting `/`, empty or relative

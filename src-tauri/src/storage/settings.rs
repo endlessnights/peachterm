@@ -289,7 +289,7 @@ impl Default for SftpSettings {
             default_position: PanelSide::Right,
             default_visible: true,
             confirm_delete: true,
-            show_hidden: false,
+            show_hidden: true,
         }
     }
 }
@@ -1068,5 +1068,29 @@ mod terminal_color_tests {
         store.save(s).unwrap();
         let reopened = SettingsStore::open(path).unwrap();
         assert!(reopened.get().unwrap().general.show_split_actions);
+    }
+
+    #[test]
+    fn sftp_show_hidden_defaults_on_but_keeps_an_explicit_choice() {
+        let open = |json: Option<&str>| {
+            let dir = tempfile::tempdir().unwrap();
+            let path = dir.path().join("settings.json");
+            if let Some(json) = json {
+                std::fs::write(&path, json).unwrap();
+            }
+            SettingsStore::open(path).unwrap().get().unwrap().sftp
+        };
+        // no file, no "sftp" section, or a section without the field -> on
+        assert!(open(None).show_hidden);
+        assert!(open(Some("{}")).show_hidden);
+        assert!(open(Some(r#"{"sftp":{"confirmDelete":false}}"#)).show_hidden);
+        // an explicit choice is never overridden, and neighbours are untouched
+        let off = open(Some(r#"{"sftp":{"showHidden":false,"confirmDelete":false}}"#));
+        assert!(!off.show_hidden);
+        assert!(!off.confirm_delete);
+        assert!(open(Some(r#"{"sftp":{"showHidden":true}}"#)).show_hidden);
+        // other SFTP defaults did not move
+        let d = SftpSettings::default();
+        assert!(d.default_visible && d.confirm_delete);
     }
 }

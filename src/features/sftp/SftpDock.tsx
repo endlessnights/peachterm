@@ -17,6 +17,7 @@ import { useTabs } from '../sessions/store';
 import { useSettings } from '../settings/store';
 import { NotesPanel } from '../notes/NotesPanel';
 import { useNotes } from '../notes/store';
+import { PanelSwitch } from './PanelSwitch';
 import { SftpPanel } from './SftpPanel';
 
 export function SftpDock({ children }: { children: React.ReactNode }) {
@@ -70,14 +71,7 @@ export function SftpDock({ children }: { children: React.ReactNode }) {
       <aside className="sftp-panel" style={{ width }} aria-label="SFTP">
         <div className="sftp-header">
           {hasSwitch ? (
-            <div className="segmented sftp-switch" role="group" aria-label={t('sftp.dock.panel')}>
-              <button type="button" aria-pressed={!showNotes} onClick={() => setNotesView('files')}>
-                {t('sftp.dock.files')}
-              </button>
-              <button type="button" aria-pressed={showNotes} onClick={() => setNotesView('notes')}>
-                {t('sftp.dock.notes')}
-              </button>
-            </div>
+            <PanelSwitch showNotes={showNotes} onSelect={setNotesView} />
           ) : (
             <span className="sftp-title">SFTP</span>
           )}

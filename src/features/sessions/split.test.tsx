@@ -468,7 +468,7 @@ describe('SFTP follows the focused pane', () => {
     await waitFor(() => expect(visibleFiles()).toEqual(['only-on-beta.txt']));
     act(() => useTabs.getState().activate(t0!.id));
     expect(identity()).toContain('alpha');
-    await waitFor(() => expect(visibleFiles()).toEqual(['etc', 'home', 'readme.txt']));
+    await waitFor(() => expect(visibleFiles()).toEqual(['etc', 'home', '.profile', 'readme.txt']));
     fireEvent.doubleClick(screen.getByRole('option', { name: /home/ }));
     await waitFor(() => expect(visibleFiles()).toEqual(['notes.md']));
     act(() => useTabs.getState().activate(t1!.id));

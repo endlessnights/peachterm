@@ -36,6 +36,7 @@ const paths = {
   splitVertical: 'M2.5 3h11v10h-11zM8 3v10',
   splitHorizontal: 'M2.5 3h11v10h-11zM2.5 8h11',
   newFile: 'M4 2.5h5l3 3v8H4zM9 2.5v3h3M8 8v4M6 10h4',
+  notes: 'M3.5 2.5h9v11h-9zM6 6h4M6 8.5h4M6 11h2.5',
   newFolder:
     'M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5zM8 7v4M6 9h4',
 } as const;

@@ -24,6 +24,20 @@ const names = async () =>
     .map((o) => o.querySelector('.sftp-name span:last-child')?.textContent);
 
 describe('SFTP panel', () => {
+  it('shows an icon and tone per file type next to every name', async () => {
+    await openSession();
+    await waitFor(async () => expect(await names()).toContain('readme.txt'));
+    const rows = within(await list()).getAllByRole('option');
+    const tone = (name: string) =>
+      rows
+        .find((r) => r.querySelector('.sftp-name span:last-child')?.textContent === name)
+        ?.querySelector('svg.ft')
+        ?.getAttribute('class');
+    expect(tone('etc')).toContain('ft-dir');
+    expect(tone('readme.txt')).toContain('ft-doc');
+    expect(tone('.profile')).toContain('ft-config');
+  });
+
   it('starts on its own after login and lists the login directory, hidden files included by default', async () => {
     const { ssh } = await openSession();
     await waitFor(async () =>

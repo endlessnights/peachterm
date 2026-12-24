@@ -1247,3 +1247,81 @@
   overflow-wrap: anywhere;
   font-family: var(--font-mono, monospace);
 }
+
+/* File-type icons in the remote file list. One hue per kind; light and dark
+   variants so the colours stay readable in every theme. */
+.sftp-name {
+  --ft-dir: var(--accent);
+  --ft-code: #6fa8f0;
+  --ft-web: #e8955a;
+  --ft-script: #7fcf8a;
+  --ft-data: #d9b95a;
+  --ft-config: #a6adbb;
+  --ft-doc: #c9cfd8;
+  --ft-image: #b99af0;
+  --ft-media: #ee86ad;
+  --ft-archive: #d0a06a;
+  --ft-key: #e5c35c;
+  --ft-secret: #e07b72;
+  --ft-link: #5fcfd0;
+  --ft-plain: var(--text-3);
+}
+:root[data-theme='light'] .sftp-name {
+  --ft-code: #2c6ec4;
+  --ft-web: #c4622a;
+  --ft-script: #2f8a43;
+  --ft-data: #9a7a10;
+  --ft-config: #5d6572;
+  --ft-doc: #4d5561;
+  --ft-image: #7c4fcf;
+  --ft-media: #c2457c;
+  --ft-archive: #946120;
+  --ft-key: #a37a00;
+  --ft-secret: #c0392b;
+  --ft-link: #18878a;
+}
+.sftp-name .ft {
+  flex: none;
+}
+.ft-dir {
+  color: var(--ft-dir);
+}
+.ft-code {
+  color: var(--ft-code);
+}
+.ft-web {
+  color: var(--ft-web);
+}
+.ft-script {
+  color: var(--ft-script);
+}
+.ft-data {
+  color: var(--ft-data);
+}
+.ft-config {
+  color: var(--ft-config);
+}
+.ft-doc {
+  color: var(--ft-doc);
+}
+.ft-image {
+  color: var(--ft-image);
+}
+.ft-media {
+  color: var(--ft-media);
+}
+.ft-archive {
+  color: var(--ft-archive);
+}
+.ft-key {
+  color: var(--ft-key);
+}
+.ft-secret {
+  color: var(--ft-secret);
+}
+.ft-link {
+  color: var(--ft-link);
+}
+.ft-plain {
+  color: var(--ft-plain);
+}

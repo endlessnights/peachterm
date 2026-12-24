@@ -38,6 +38,7 @@ import {
   type Sort,
   type SortKey,
 } from './model';
+import { fileLook } from './fileTypes';
 
 interface Transfer {
   id: string;
@@ -733,7 +734,7 @@ export function SftpPanel({ tab, onOpenFile }: Props) {
             title={`${entry.path}\n${formatMode(entry.mode, entry.kind)}`}
           >
             <span className="sftp-name">
-              <Icon name={isDir(entry) ? 'folder' : 'file'} />
+              <Icon name={fileLook(entry).icon} className={`ft ft-${fileLook(entry).tone}`} />
               <span>{entry.name}</span>
             </span>
             <span className="sftp-size">{isDir(entry) ? '' : formatSize(entry.size)}</span>

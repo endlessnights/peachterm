@@ -22,6 +22,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - Menu entries were squeezed and wrapped when a menu opened near the right window edge (for example "+" in Notes).
+- Diagnostic logs: tunnel, note, update, folder-path and permission-diagnosis events are recorded under their own
+  names with their ids, counts and failure reasons; they used to appear as `<invalid>`.
 
 ## [0.8.0] - 2026-12-24
 

@@ -22,7 +22,8 @@ happen?_. The dialog explains the usual causes cautiously. **Diagnose Permission
   `namei -l`, `test -w/-x`), no `sudo`, 8 s timeout, 16 KiB output cap;
 - the path is passed as a positional argument (`sh -c '<fixed script>' sh '<path>'`) and refused when it holds
   quotes, `!` or control characters;
-- the raw output is parsed into bounded fields and discarded; nothing is stored or logged;
+- the raw output is parsed into bounded fields and discarded; nothing is stored, and the log only records whether the
+  probe ran and whether the server is Linux (`sftp.permissions_diagnosed`), never paths, names or output;
 - servers that refuse exec channels get a plain explanation; the Application Lock blocks the command.
 
 PeachTerm never changes permissions (`chmod`, `chown`, `sudo`) automatically. Suggested commands are copy-only.

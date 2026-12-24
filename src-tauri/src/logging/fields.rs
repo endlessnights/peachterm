@@ -46,14 +46,15 @@ pub fn kind_of(name: &str) -> Option<FieldKind> {
         "event" => Event,
         "version" => Version,
         "os" | "arch" | "kind" | "issue" | "reason" | "error_kind" | "auth_kind"
-        | "host_key_status" | "state" | "status" | "backend" | "log_level" | "phase" => Ident,
-        "session_id" | "connection_id" | "transfer_id" => Uuid,
+        | "host_key_status" | "state" | "status" | "backend" | "log_level" | "phase" | "exec"
+        | "platform" => Ident,
+        "session_id" | "connection_id" | "transfer_id" | "tunnel_id" => Uuid,
         "file" => DataFile,
         "field" => ConfigField,
         "source_file" => SourceFile,
         "count" | "bytes" | "duration_ms" | "attempt" | "code" | "retention_days" | "line"
-        | "max_total_mb" | "files" => Count,
-        "enabled" | "backup" | "active" | "custom_dir" | "third_party" => Flag,
+        | "max_total_mb" | "files" | "created" => Count,
+        "enabled" | "backup" | "active" | "custom_dir" | "third_party" | "available" => Flag,
         _ => return None,
     })
 }
@@ -179,6 +180,21 @@ pub const IDENT_VOCABULARY: &[&str] = &[
     // local terminals
     "local",
     "wsl",
+    // notes: where a linked note lives, and why a download failed
+    "file",
+    "url",
+    "invalid_url",
+    "not_https",
+    "blocked",
+    "dns",
+    "network",
+    "redirects",
+    "http",
+    "unsupported_type",
+    // updates
+    "no_package",
+    "signature",
+    "bad_metadata",
 ];
 
 /// Every event name that may be logged: the documented log schema. A new event
@@ -214,6 +230,7 @@ pub const EVENTS: &[&str] = &[
     "connection.duplicated",
     "folder.saved",
     "folder.deleted",
+    "folder.path_created",
     "credentials.saved",
     "credentials.cleared",
     "credentials.cleared_all",
@@ -244,6 +261,7 @@ pub const EVENTS: &[&str] = &[
     "sftp.transfer_completed",
     "sftp.transfer_failed",
     "sftp.op_failed",
+    "sftp.permissions_diagnosed",
     // external editor round trip (Phase 4)
     "editor.launched",
     "editor.local_change_detected",
@@ -258,6 +276,27 @@ pub const EVENTS: &[&str] = &[
     "local.started",
     "local.ended",
     "local.start_failed",
+    // tunnels: ids only, never addresses or ports
+    "tunnel.started",
+    "tunnel.stopped",
+    "tunnel.stopped_with_session",
+    "tunnel.autostart_failed",
+    "tunnel.open_failed",
+    "tunnel.open_timeout",
+    // notes: never titles, contents, paths or web addresses
+    "notes.created",
+    "notes.copied",
+    "notes.linked",
+    "notes.deleted",
+    "notes.fetch_failed",
+    "notes.offline_saved",
+    // updates
+    "update.checked",
+    "update.check_failed",
+    "update.downloaded",
+    "update.download_failed",
+    "update.installing",
+    "update.install_failed",
 ];
 
 fn event_registered(value: &str) -> bool {
@@ -494,6 +533,143 @@ mod tests {
         }
         let unique: std::collections::HashSet<_> = EVENTS.iter().collect();
         assert_eq!(unique.len(), EVENTS.len(), "duplicate event name");
+    }
+
+    /// String literals given to an `event = ...` macro argument, with the line
+    /// they start on. Covers calls spread over several lines and conditional
+    /// names (`event = if x { "a.b" } else { "a.c" }`).
+    fn event_literals(source: &str) -> Vec<(usize, String)> {
+        let mut found = Vec::new();
+        for (at, word) in source.match_indices("event") {
+            // A macro argument follows `(` or `,`; this skips `let event = ...`.
+            if !source[..at].trim_end().ends_with(['(', ',']) {
+                continue;
+            }
+            let Some(value) = source[at + word.len()..].trim_start().strip_prefix('=') else {
+                continue;
+            };
+            let mut depth = 0;
+            let mut chars = value.char_indices();
+            while let Some((i, c)) = chars.next() {
+                match c {
+                    '"' => {
+                        let name: String = chars
+                            .by_ref()
+                            .map(|(_, c)| c)
+                            .take_while(|c| *c != '"')
+                            .collect();
+                        let start = source.len() - value.len() + i;
+                        found.push((source[..start].matches('\n').count() + 1, name));
+                    }
+                    '(' | '{' | '[' => depth += 1,
+                    ')' | '}' | ']' if depth > 0 => depth -= 1,
+                    ')' | '}' | ']' | ',' | ';' if depth == 0 => break,
+                    _ => {}
+                }
+            }
+        }
+        found
+    }
+
+    fn rust_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                rust_files(&path, out);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                out.push(path);
+            }
+        }
+    }
+
+    #[test]
+    fn every_event_name_in_the_source_is_registered() {
+        let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let mut files = Vec::new();
+        rust_files(&src, &mut files);
+        let mut seen = std::collections::HashSet::new();
+        let mut unregistered = Vec::new();
+        for file in files {
+            let source = std::fs::read_to_string(&file).unwrap();
+            for (line, name) in event_literals(&source) {
+                // `event_registered` accepts the `test.*` names used by unit tests.
+                if !event_registered(&name) {
+                    let file = file.strip_prefix(&src).unwrap().display();
+                    unregistered.push(format!("{file}:{line}: {name}"));
+                }
+                seen.insert(name);
+            }
+        }
+        // Guards against a scanner that silently stops finding anything: one
+        // single-line call, one multi-line call and both arms of a conditional.
+        for name in [
+            "lock.locked",
+            "tunnel.started",
+            "connection.created",
+            "connection.updated",
+        ] {
+            assert!(seen.contains(name), "the scan no longer finds {name}");
+        }
+        assert!(
+            unregistered.is_empty(),
+            "event names missing from EVENTS (they are logged as <invalid>):\n{}",
+            unregistered.join("\n")
+        );
+    }
+
+    #[test]
+    fn tunnel_note_update_and_diagnosis_values_are_accepted() {
+        use crate::diag::{Exec, Platform};
+        use crate::notes::remote::FetchError;
+
+        let fetch = [
+            FetchError::InvalidUrl,
+            FetchError::NotHttps,
+            FetchError::Blocked,
+            FetchError::Dns,
+            FetchError::Timeout,
+            FetchError::Network,
+            FetchError::TooManyRedirects,
+            FetchError::Http(404),
+            FetchError::TooLarge,
+            FetchError::UnsupportedType,
+        ]
+        .map(FetchError::token);
+        let exec = [Exec::Ok, Exec::Unavailable, Exec::Timeout, Exec::Failed].map(Exec::token);
+        let platform = [Platform::Linux, Platform::Other, Platform::Unknown].map(Platform::token);
+        // `update::classify`
+        let update = [
+            "timeout",
+            "network",
+            "no_package",
+            "signature",
+            "bad_metadata",
+            "failed",
+        ];
+        for (field, tokens) in [
+            ("reason", &fetch[..]),
+            ("reason", &update[..]),
+            ("exec", &exec[..]),
+            ("platform", &platform[..]),
+            ("kind", &["file", "url"][..]),
+        ] {
+            let kind = kind_of(field).unwrap();
+            for token in tokens {
+                assert!(clean_str(kind, token).is_some(), "{field}={token}");
+            }
+        }
+
+        let id = "4f3653b1-1f94-4a43-a430-3db9ca1877f9";
+        assert!(clean_str(kind_of("tunnel_id").unwrap(), id).is_some());
+        // The new fields must not become a way in for names, hosts or paths.
+        for field in ["tunnel_id", "exec", "platform", "created", "available"] {
+            for hostile in ["db.example.com", "10.0.0.1:5432", "/srv/www", "hunter2"] {
+                assert!(
+                    clean_str(kind_of(field).unwrap(), hostile).is_none(),
+                    "{field}={hostile}"
+                );
+            }
+        }
     }
 
     #[test]

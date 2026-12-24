@@ -65,7 +65,8 @@ While PeachTerm is locked:
 
 - Saved definitions (`tunnels.json`) contain names, addresses and ports only: **no credentials**, no running state.
   Definitions read from disk are re-validated (a hand-edited non-loopback bind address is dropped).
-- Forwarded payload bytes are never logged; logs carry fixed event names only.
+- Forwarded payload bytes are never logged; logs carry fixed event names and ids only, no
+  addresses or ports.
 - The SSH server must allow forwarding (`AllowTcpForwarding`). If it refuses, the row says so; PeachTerm does not try
   to bypass it. Host-key verification is unchanged.
 - Tunnel definitions are **not** part of connection export/import or `.peachbackup` backups in v0.3.0.

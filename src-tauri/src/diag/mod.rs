@@ -75,6 +75,17 @@ pub enum Platform {
     Unknown,
 }
 
+impl Platform {
+    /// A fixed token for the log (see `logging/fields.rs`).
+    pub fn token(self) -> &'static str {
+        match self {
+            Self::Linux => "linux",
+            Self::Other => "other",
+            Self::Unknown => "unknown",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Exec {
@@ -83,6 +94,18 @@ pub enum Exec {
     Unavailable,
     Timeout,
     Failed,
+}
+
+impl Exec {
+    /// A fixed token for the log (see `logging/fields.rs`).
+    pub fn token(self) -> &'static str {
+        match self {
+            Self::Ok => "ok",
+            Self::Unavailable => "unavailable",
+            Self::Timeout => "timeout",
+            Self::Failed => "failed",
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

@@ -312,7 +312,7 @@ pub async fn sftp_upload(
 /// Explicit, read-only "why was I refused?" probe for one remote directory.
 /// Runs a fixed script on a separate exec channel of the session (never in the
 /// terminal), only when the user asked, and only while the application is
-/// unlocked. Nothing is stored or logged.
+/// unlocked. Nothing is stored; the log gets the outcome and platform tokens only.
 #[tauri::command]
 pub async fn sftp_diagnose_permissions(
     state: AppStateRef<'_>,
@@ -325,12 +325,12 @@ pub async fn sftp_diagnose_permissions(
         return Err(SftpError::Unavailable.into());
     };
     let report = crate::diag::diagnose(&handle, path.as_deref(), crate::diag::TIMEOUT).await;
-    // Counts and outcome only: never paths, names or any output.
+    // Fixed tokens only: never paths, names or any output.
     tracing::info!(
         event = "sftp.permissions_diagnosed",
         session_id = %session.id,
-        exec = ?report.exec,
-        platform = ?report.platform,
+        exec = report.exec.token(),
+        platform = report.platform.token(),
     );
     // The lock may have engaged while the probe ran: do not hand anything out.
     state.lock.guard()?;

@@ -5,6 +5,30 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-24
+
+### Added
+
+- **Copy IP** in the context menu of saved connections and of SSH tabs (shared clipboard helper, toast on success).
+- **Drag-and-drop insertion marker** in the Connections list: a thin grey line shows exactly where the item will land
+  (also at the start and end, and inside folders). The previously missing drag styles were added.
+- **Inline tab rename**: double-click a tab title to edit it in place (Enter saves, Esc cancels, blur saves a
+  non-empty name). It only changes that tab, never the saved connection.
+- **Live preview in Terminal Colors**: each palette is applied to that terminal at once and only saved with OK;
+  Cancel, the close button and Esc restore the original. No reconnect, no other tab or theme is touched.
+- **Settings → General → Tabs**: "Show additional split actions in the tab menu" (off by default). "Remove from
+  Split" is always available.
+- **File-type icons** in the SFTP file list, with a colour per kind (code, scripts, data, config, documents, images,
+  media, archives, keys and secrets, links) in every theme.
+
+### Changed
+
+- The Files | Notes switch in the SFTP dock shows icons only (with tooltips) when the panel is too narrow for the
+  labels, measured against the real panel width and the current language.
+- Hidden files are shown in the SFTP panel by default (an explicit "off" in an existing `settings.json` is kept).
+- "Move up" and "Move down" are no longer shown in the connection context menu (drag and drop replaces them;
+  Alt+↑/↓ still works).
+
 ## [0.7.0] - 2026-11-25
 
 ### Added

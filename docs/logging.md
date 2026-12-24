@@ -102,7 +102,9 @@ tracing::warn!(event = "sftp.unsupported", session_id = %session_id, reason = "s
 ```
 
 If a new event or token is needed, add it to `EVENTS` / `IDENT_VOCABULARY` in the
-same change: that is the review point. Never add a field that can carry free text.
+same change: that is the review point. A test scans the source for `event = "..."` and
+fails for any name missing from `EVENTS`; tokens and field names are not scanned, so check
+those by hand. Never add a field that can carry free text.
 
 ## Export
 
@@ -142,4 +144,18 @@ user names, paths, file names, terminal output or file content):
   (`session_id`, `reason` from a fixed set such as `auth_failed`, `host_key_rejected`)
 - `sftp.init_started|ready|unsupported|list_failed|op_failed` and
   `sftp.transfer_started|completed|failed` (`transfer_id`, `kind` upload/download, `bytes`, `duration_ms`)
+- `sftp.permissions_diagnosed` (`exec`: whether the probe ran, `platform`: linux/other/unknown)
 - `editor.launched|local_change_detected|write_confirmation_requested|upload_approved|upload_declined|upload_completed|upload_failed|conflict_detected|policy_reset`
+
+## Folder, tunnel, note and update events
+
+The same rules apply: no folder names, tunnel addresses or ports, note titles,
+note contents or web addresses.
+
+- `folder.path_created` (`created`: number of folders created)
+- `tunnel.started|stopped|stopped_with_session|autostart_failed` (`tunnel_id` and/or `session_id`) and
+  `tunnel.open_failed|open_timeout` (no fields)
+- `notes.created|linked|deleted|fetch_failed|offline_saved` (`kind` file/url for `linked`;
+  `reason` from a fixed set such as `dns`, `not_https`, `blocked` for `fetch_failed`)
+- `update.checked` (`available`), `update.downloaded|installing` and
+  `update.check_failed|download_failed|install_failed` (`reason` such as `network`, `signature`, `no_package`)

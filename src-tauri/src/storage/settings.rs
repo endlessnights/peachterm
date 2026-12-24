@@ -1085,7 +1085,9 @@ mod terminal_color_tests {
         assert!(open(Some("{}")).show_hidden);
         assert!(open(Some(r#"{"sftp":{"confirmDelete":false}}"#)).show_hidden);
         // an explicit choice is never overridden, and neighbours are untouched
-        let off = open(Some(r#"{"sftp":{"showHidden":false,"confirmDelete":false}}"#));
+        let off = open(Some(
+            r#"{"sftp":{"showHidden":false,"confirmDelete":false}}"#,
+        ));
         assert!(!off.show_hidden);
         assert!(!off.confirm_delete);
         assert!(open(Some(r#"{"sftp":{"showHidden":true}}"#)).show_hidden);

@@ -1,6 +1,7 @@
 {
   "_comment": "Single source of truth for shortcut actions, defaults and reserved combinations. Read by the renderer (src/shared/shortcuts.ts) and by Rust (src-tauri/src/storage/shortcuts.rs). `Mod` = Ctrl on Windows/Linux and Cmd on macOS.",
   "actions": [
+    { "id": "commandPalette", "default": "Mod+K" },
     { "id": "newTab", "default": "Mod+T" },
     { "id": "newConnection", "default": "Mod+N" },
     { "id": "closeTab", "default": "Mod+W" },

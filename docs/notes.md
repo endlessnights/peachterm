@@ -86,6 +86,18 @@ confirmation. When a connection is deleted its attachments are removed; notes st
 notes used by nobody are **kept** as unattached notes (reachable through _Attach an existing note…_), never silently
 destroyed.
 
+## Copying to other connections
+
+**⋯ → Copy to another connection…** lists the saved connections (searchable,
+several at once), so the original document does not have to be found again. Either
+each target gets a **separate copy** (default), or the **same note** is attached
+everywhere and later edits show in all of them.
+
+A note of the same title on the target is never overwritten: the copy is added
+beside it as "Title (2)". With "Replace an old note with the same name" the old one
+is _detached_ from that connection. It is not deleted and stays available under
+"Attach an existing note".
+
 ## Zoom
 
 Per document, 50 %–200 % in 10 % steps, with reset and _Fit to width_ (shrinks only when the widest code block or

@@ -8,7 +8,7 @@ import { ExportConnectionsDialog } from './ExportConnectionsDialog';
 import { ImportConnectionsDialog } from './ImportConnectionsDialog';
 import { RestoreBackupWizard } from './RestoreBackupWizard';
 
-type Open = 'export' | 'import' | 'backup' | 'restore' | null;
+type Open = 'export' | 'import' | 'sshConfig' | 'backup' | 'restore' | null;
 
 /** Settings → Data & Backup. Two independent groups; nothing else in the UI. */
 export function DataBackupPage() {
@@ -26,6 +26,9 @@ export function DataBackupPage() {
           </button>
           <button className="btn" onClick={() => setOpen('import')}>
             {t('port.data.import')}
+          </button>
+          <button className="btn" onClick={() => setOpen('sshConfig')}>
+            {t('port.ssh.button')}
           </button>
         </div>
       </section>
@@ -46,6 +49,7 @@ export function DataBackupPage() {
 
       {open === 'export' && <ExportConnectionsDialog onClose={close} />}
       {open === 'import' && <ImportConnectionsDialog onClose={close} />}
+      {open === 'sshConfig' && <ImportConnectionsDialog source="sshConfig" onClose={close} />}
       {open === 'backup' && <CreateBackupWizard onClose={close} />}
       {open === 'restore' && <RestoreBackupWizard onClose={close} />}
     </>

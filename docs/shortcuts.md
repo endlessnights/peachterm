@@ -7,6 +7,7 @@ combination, shows conflicts before saving and restores the defaults.
 
 | Action                            | Windows / Linux           | macOS        |
 | --------------------------------- | ------------------------- | ------------ |
+| Command palette                   | Ctrl+K                    | ⌘K           |
 | New terminal tab                  | Ctrl+T                    | ⌘T           |
 | New saved connection              | Ctrl+N                    | ⌘N           |
 | Close active tab                  | Ctrl+W                    | ⌘W           |
@@ -23,6 +24,11 @@ combination, shows conflicts before saving and restores the defaults.
 | Toggle split orientation          | Ctrl+Shift+U              | ⇧⌘U          |
 | Focus next terminal pane          | Ctrl+Shift+P              | ⇧⌘P          |
 | Close split (keep sessions)       | Ctrl+Shift+X              | ⇧⌘X          |
+
+**Command palette:** type a few letters of a server, an open tab or a command;
+Enter opens a new session, switches to the tab or runs the command. A query typed
+in the wrong keyboard layout (Russian / US) is understood. While a terminal has
+the focus plain Ctrl+K belongs to the shell (kill line); use Ctrl+Shift+K there.
 
 **Upgrading:** a default for an action that is new in this version is left
 _unassigned_ when it would clash with a binding you already use; your own

@@ -137,6 +137,13 @@ function AuthDialog({ prompt }: { prompt: AuthPrompt }) {
             {t('ssh.auth.retry')}
           </p>
         )}
+        <p className="auth-server">
+          <Trans
+            i18nKey={prompt.jump ? 'ssh.auth.forJump' : 'ssh.auth.forServer'}
+            values={{ server: prompt.server }}
+            components={{ strong: <strong /> }}
+          />
+        </p>
         {prompt.instructions && <p>{prompt.instructions}</p>}
         {prompt.prompts.map((line, i) => (
           <label className="field" key={i}>

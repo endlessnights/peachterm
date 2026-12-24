@@ -122,6 +122,8 @@ impl Env {
         self.connections
             .save_connection(ConnectionInput {
                 monitoring: None,
+                jump_id: None,
+                production: false,
                 id: None,
                 name: name.into(),
                 host: host.into(),
@@ -409,6 +411,8 @@ fn backup_round_trip_restores_connections_folders_settings_and_credentials_on_an
         .unwrap();
     let mut input = ConnectionInput {
         monitoring: None,
+        jump_id: None,
+        production: false,
         id: None,
         name: "Сервер".into(),
         host: "2001:db8::7".into(),
@@ -1999,4 +2003,33 @@ mod notes {
                 .all(|c| !local.contains(c))
         );
     }
+}
+
+#[test]
+fn an_encrypted_backup_restores_the_route_and_the_production_mark() {
+    let a = Env::new();
+    let bastion = a.add("bastion", "bastion.example.org", "root");
+    let inner = a.add("inner", "10.0.0.10", "debian");
+    let mut tree = a.connections.load().unwrap();
+    let before = tree.clone();
+    let c = tree
+        .connections
+        .iter_mut()
+        .find(|c| c.id == inner.id)
+        .unwrap();
+    c.jump_id = Some(bastion.id);
+    c.production = true;
+    a.connections.replace_if_unchanged(&before, tree).unwrap();
+    a.backup("b.peachbackup", false);
+
+    let b = Env::new();
+    std::fs::copy(a.path("b.peachbackup"), b.path("b.peachbackup")).unwrap();
+    let p = b.open_backup("b.peachbackup");
+    b.service
+        .restore_backup(&b.stores(), p.token, &opts(RestoreMode::Merge))
+        .unwrap();
+    let tree = b.connections.load().unwrap();
+    let inner = tree.connections.iter().find(|c| c.name == "inner").unwrap();
+    assert!(inner.production);
+    assert_eq!(tree.jump_chain(inner).unwrap()[0].name, "bastion");
 }

@@ -316,7 +316,10 @@
       "cancelled": "Conexión cancelada.",
       "key_unreadable": "No se pudo leer la clave privada.",
       "agent_unavailable": "No hay ningún agente SSH disponible.",
-      "protocol_error": "Falló la conexión SSH (error de protocolo)."
+      "protocol_error": "Falló la conexión SSH (error de protocolo).",
+      "jump_connect_failed": "No se pudo conectar con el host de salto.",
+      "jump_auth_failed": "El host de salto rechazó el inicio de sesión.",
+      "jump_forward_failed": "El host de salto está conectado, pero no pudo llegar a este servidor."
     },
     "connectionFailed": "La conexión falló.",
     "connectionClosed": "Conexión cerrada",
@@ -554,7 +557,13 @@
     "conflictHint": "Su edición permanece en la copia local; no se envió nada. Puede guardar de nuevo más tarde para reintentarlo.",
     "uploaded": "{{name}} subido.",
     "notAtomic": "reemplazado sin renombrado atómico",
-    "uploadFailed": "{{name}} no se subió: {{reason}}. Se conserva su copia local."
+    "uploadFailed": "{{name}} no se subió: {{reason}}. Se conserva su copia local.",
+    "jump": "Conectar a través de (host de salto)",
+    "jumpNone": "Directamente",
+    "jumpMissing": "Conexión eliminada: elige otra",
+    "jumpHint": "Como ssh -J: primero se entra en ese servidor y desde él en este, con la clave o contraseña de su propio perfil.",
+    "production": "Servidor de producción",
+    "productionHint": "Marco rojo alrededor de la terminal y una pregunta antes de pegar varias líneas."
   },
   "ssh": {
     "hostKey": {
@@ -576,7 +585,9 @@
       "password": "Se requiere contraseña",
       "passphrase": "Se requiere la frase de contraseña de la clave",
       "keyboardInteractive": "Autenticación",
-      "retry": "No funcionó. Inténtelo de nuevo."
+      "retry": "No funcionó. Inténtelo de nuevo.",
+      "forServer": "Servidor: <strong>{{server}}</strong>",
+      "forJump": "Host de salto: <strong>{{server}}</strong>"
     }
   },
   "sftp": {
@@ -823,7 +834,22 @@
     "openFirst": "Abra {{name}} para leer sus notas junto al terminal.",
     "newNoteFor": "Nueva nota — {{name}}",
     "added": "Nota añadida. Abra la conexión para leerla o editarla.",
-    "headTitleRich": "Notas — <name>{{name}}</name>"
+    "headTitleRich": "Notas — <name>{{name}}</name>",
+    "copyTo": {
+      "menu": "Copiar a otra conexión…",
+      "title": "Copiar «{{title}}»",
+      "targets": "Conexiones",
+      "how": "Modo",
+      "separate": "Copia separada, se edita por su cuenta",
+      "shared": "La misma nota en todas, los cambios se ven en todas",
+      "replace": "Reemplazar una nota antigua con el mismo nombre",
+      "replaceHint": "La nota antigua solo se separa, no se elimina: se puede volver a adjuntar.",
+      "submit": "Copiar",
+      "submitShare": "Compartir",
+      "done": "Listo. Conexiones: {{n}}.",
+      "doneReplaced": "Listo. Conexiones: {{n}}, notas antiguas separadas: {{old}}.",
+      "notSaved": "No se pudo guardar la nota, así que no se copió."
+    }
   },
   "monitor": {
     "waiting": "Recursos del servidor…",
@@ -1103,6 +1129,14 @@
       "credsReplace": "Reemplazarla por la de la copia",
       "credsSkip": "Omitir: no restaurar nada para los perfiles existentes",
       "credsConfirm": "Confirmo que las contraseñas guardadas existentes pueden sobrescribirse"
+    },
+    "ssh": {
+      "button": "Importar desde ~/.ssh/config",
+      "title": "Importar configuración SSH",
+      "read": "Leer ~/.ssh/config",
+      "other": "Otro archivo…",
+      "select": "Los servidores de <kbd>~/.ssh/config</kbd> pasan a ser conexiones guardadas, incluido ProxyJump. Verás una vista previa antes de cualquier cambio.",
+      "supported": "El archivo solo se lee y no se ejecuta ningún comando suyo. Las claves privadas se quedan donde están; solo se guardan sus rutas."
     }
   },
   "update": {
@@ -1307,7 +1341,8 @@
       "toggleSplitOrientation": "Alternar la orientación de la división",
       "focusNextPane": "Enfocar el siguiente panel de terminal",
       "unsplit": "Cerrar la vista dividida (conservar sesiones)",
-      "explainSelection": "Explicar el comando seleccionado"
+      "explainSelection": "Explicar el comando seleccionado",
+      "commandPalette": "Paleta de comandos"
     },
     "reason": {
       "zoom": "cambia el zoom de la vista web",
@@ -1525,6 +1560,11 @@
       "pathEmpty": "Introduzca un nombre de carpeta o una ruta.",
       "pathInvalid": "La ruta de la carpeta no es válida. Use nombres separados por /, sin partes vacías, «.» ni «..».",
       "tooDeep": "Las carpetas pueden anidarse como máximo a {{max}} niveles."
+    },
+    "jump": {
+      "loop": "Los hosts de salto forman un bucle.",
+      "tooMany": "Se pueden encadenar como máximo {{max}} hosts de salto.",
+      "missing": "El host de salto de esta conexión ya no existe. Edita la conexión y elige otro."
     }
   },
   "copy": {
@@ -1870,5 +1910,23 @@
   "clipboard": {
     "copied": "Copiado: {{host}}",
     "failed": "No se pudo copiar al portapapeles."
+  },
+  "palette": {
+    "title": "Paleta de comandos",
+    "placeholder": "Buscar un servidor, una pestaña o un comando",
+    "empty": "Sin resultados",
+    "group": {
+      "tabs": "Pestañas abiertas",
+      "connections": "Conexiones",
+      "actions": "Comandos"
+    },
+    "importSshConfig": "Importar desde ~/.ssh/config",
+    "backup": "Datos y copias de seguridad"
+  },
+  "prod": {
+    "badge": "PROD",
+    "pasteTitle": "¿Pegar en producción?",
+    "pasteBody": "<strong>{{name}}</strong> está marcado como producción. El portapapeles contiene saltos de línea, así que los comandos se ejecutan al pegarlos. Líneas: {{lines}}.",
+    "paste": "Pegar y ejecutar"
   }
 }

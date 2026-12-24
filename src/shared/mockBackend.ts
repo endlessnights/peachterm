@@ -163,6 +163,8 @@ export interface MockSsh {
     }[];
     /** What the next "choose a file" dialog yields (null = the user cancels). */
     nextImport: ImportPreview | null;
+    /** `choose` flag of every SSH-config import. */
+    sshConfigPicks: boolean[];
     imports: { token: string; duplicates: string; update: number[]; importNotes?: boolean }[];
     nextDestination: string | null;
     backups: {
@@ -340,6 +342,7 @@ export function createMockBackend(
     portability: {
       exports: [],
       nextImport: null,
+      sshConfigPicks: [],
       imports: [],
       nextDestination: null,
       backups: [],
@@ -505,6 +508,8 @@ export function createMockBackend(
         hasStoredSecret: false,
         sortOrder: nextOrder(tree, input.folderId, false),
         monitoring: input.monitoring ?? 'inherit',
+        jumpId: input.jumpId ?? null,
+        production: input.production ?? false,
         createdAt: now,
         updatedAt: now,
       };
@@ -941,6 +946,28 @@ export function createMockBackend(
     note_attach: ({ noteId, connectionId }) => {
       const n = findNote(noteId);
       if (!n.connections.includes(String(connectionId))) n.connections.push(String(connectionId));
+    },
+    note_copy: ({ noteId, connectionIds, share, replace }) => {
+      const source = findNote(noteId);
+      let replaced = 0;
+      for (const target of connectionIds as string[]) {
+        const twins = ssh.notes.items.filter(
+          (n) => n !== source && n.title === source.title && n.connections.includes(target),
+        );
+        if (replace) {
+          twins.forEach((n) => (n.connections = n.connections.filter((c) => c !== target)));
+          replaced += twins.length;
+        }
+        if (share) source.connections.push(target);
+        else
+          ssh.notes.items.push({
+            ...structuredClone(source),
+            id: uuid(),
+            title: twins.length && !replace ? `${source.title} (2)` : source.title,
+            connections: [target],
+          });
+      }
+      return { copied: (connectionIds as string[]).length, replaced, already: 0 };
     },
     note_detach: ({ noteId, connectionId }) => {
       const n = findNote(noteId);
@@ -1388,6 +1415,12 @@ export function createMockBackend(
         keyPaths: includeKeyPaths ? list.length : 0,
         notes: (notes as { include?: boolean } | undefined)?.include ? ssh.notes.items.length : 0,
       };
+    },
+    ssh_config_import_pick: ({ choose }) => {
+      ssh.portability.sshConfigPicks.push(Boolean(choose));
+      const next = ssh.portability.nextImport;
+      ssh.portability.nextImport = null;
+      return next;
     },
     connections_import_pick: () => {
       const next = ssh.portability.nextImport;

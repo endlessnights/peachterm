@@ -12,7 +12,7 @@
 //!   the question.
 //! * All failures are reported as fixed tokens ([`SshError::token`]).
 
-use super::prompt::{AskError, AuthPromptLine, HostKeyDecision, Prompts};
+use super::prompt::{AskError, Asker, AuthPromptLine, HostKeyDecision, Prompts};
 use crate::security::credentials::CredentialStore;
 use crate::security::known_hosts::{HostKeyStatus, KnownHostsStore};
 use crate::storage::connections::AuthMethod;
@@ -32,6 +32,12 @@ pub enum SshError {
     KeyUnreadable,
     AgentUnavailable,
     Protocol,
+    /// A jump host could not be reached.
+    JumpConnectFailed,
+    /// A jump host did not accept the login.
+    JumpAuthFailed,
+    /// The jump host is connected but could not (or may not) reach the next server.
+    JumpForwardFailed,
 }
 
 impl SshError {
@@ -46,6 +52,23 @@ impl SshError {
             SshError::KeyUnreadable => "key_unreadable",
             SshError::AgentUnavailable => "agent_unavailable",
             SshError::Protocol => "protocol_error",
+            SshError::JumpConnectFailed => "jump_connect_failed",
+            SshError::JumpAuthFailed => "jump_auth_failed",
+            SshError::JumpForwardFailed => "jump_forward_failed",
+        }
+    }
+
+    /// The same failure, but on a jump host: the user must be able to tell which
+    /// of the servers refused. What the user decided stays as it is.
+    fn on_jump_host(self) -> Self {
+        match self {
+            SshError::ConnectFailed | SshError::Timeout | SshError::Protocol => {
+                SshError::JumpConnectFailed
+            }
+            SshError::AuthFailed | SshError::KeyUnreadable | SshError::AgentUnavailable => {
+                SshError::JumpAuthFailed
+            }
+            other => other,
         }
     }
 }
@@ -86,6 +109,24 @@ pub struct Target {
     pub keepalive: Option<Duration>,
     /// Keychain account of the saved password / key passphrase, if any.
     pub secret_account: Option<String>,
+    /// Servers to go through first (`ssh -J`), in the order they are dialled.
+    /// Each one is a complete login of its own: own host-key check, own
+    /// credentials. Their own `jumps` are ignored (the list is already flat).
+    pub jumps: Vec<Target>,
+}
+
+impl Target {
+    fn asker(&self, jump: bool) -> Asker {
+        let host = if self.host.contains(':') {
+            format!("[{}]", self.host)
+        } else {
+            self.host.clone()
+        };
+        Asker {
+            server: format!("{}@{host}:{}", self.username, self.port),
+            jump,
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -182,6 +223,9 @@ pub type Handle = client::Handle<Handler>;
 #[cfg_attr(not(test), allow(dead_code))]
 pub struct Connected {
     pub handle: Handle,
+    /// Transports of the jump hosts, outermost first. They carry `handle`, so
+    /// they must live exactly as long as it does.
+    pub jumps: Vec<Handle>,
     pub host_key: Option<HostKeyOutcome>,
     pub auth_kind: &'static str,
 }
@@ -195,8 +239,41 @@ fn config(target: &Target) -> Arc<client::Config> {
     })
 }
 
-/// Connect, verify the host key, authenticate.
+/// Connect, verify the host key, authenticate; through the jump hosts, if any.
+///
+/// The traffic to every further server is an SSH connection of its own inside a
+/// `direct-tcpip` channel of the previous one. A jump host therefore only relays
+/// encrypted bytes: it never sees the credentials or the session of the servers
+/// behind it, and each host key is verified on this computer.
 pub async fn connect(target: &Target, deps: &Deps) -> Result<Connected, SshError> {
+    let mut jumps: Vec<Handle> = Vec::new();
+    for hop in &target.jumps {
+        let step = login(hop, jumps.last(), true, deps).await.map_err(|e| {
+            // The transport between two hops is reported as what it is.
+            if e == SshError::JumpForwardFailed {
+                e
+            } else {
+                e.on_jump_host()
+            }
+        })?;
+        jumps.push(step.0);
+    }
+    let (handle, host_key, auth_kind) = login(target, jumps.last(), false, deps).await?;
+    Ok(Connected {
+        handle,
+        jumps,
+        host_key,
+        auth_kind,
+    })
+}
+
+/// One server: open the transport (directly or through `via`), check, log in.
+async fn login(
+    target: &Target,
+    via: Option<&Handle>,
+    jump: bool,
+    deps: &Deps,
+) -> Result<(Handle, Option<HostKeyOutcome>, &'static str), SshError> {
     let outcome = Arc::new(Mutex::new(None));
     let handler = Handler {
         deps: deps.clone(),
@@ -204,23 +281,43 @@ pub async fn connect(target: &Target, deps: &Deps) -> Result<Connected, SshError
         port: target.port,
         outcome: outcome.clone(),
     };
-    let address = (target.host.as_str(), target.port);
     // The timeout covers TCP connect and key exchange, but NOT the time the user
     // spends on the host-key dialog (that has its own, longer timeout).
-    let mut handle = tokio::time::timeout(
-        target.connect_timeout + super::prompt::PROMPT_TIMEOUT,
-        client::connect(config(target), address, handler),
-    )
-    .await
-    .map_err(|_| SshError::Timeout)?
-    .map_err(SshError::from)?;
-    let auth_kind = authenticate(&mut handle, target, deps).await?;
+    let limit = target.connect_timeout + super::prompt::PROMPT_TIMEOUT;
+    let mut handle = match via {
+        None => {
+            let address = (target.host.as_str(), target.port);
+            tokio::time::timeout(limit, client::connect(config(target), address, handler))
+                .await
+                .map_err(|_| SshError::Timeout)?
+                .map_err(SshError::from)?
+        }
+        Some(previous) => {
+            // The jump host resolves the name, exactly like `ssh -J`.
+            let channel = tokio::time::timeout(
+                target.connect_timeout,
+                previous.channel_open_direct_tcpip(
+                    target.host.clone(),
+                    u32::from(target.port),
+                    "127.0.0.1",
+                    0,
+                ),
+            )
+            .await
+            .map_err(|_| SshError::JumpForwardFailed)?
+            .map_err(|_| SshError::JumpForwardFailed)?;
+            tokio::time::timeout(
+                limit,
+                client::connect_stream(config(target), channel.into_stream(), handler),
+            )
+            .await
+            .map_err(|_| SshError::Timeout)?
+            .map_err(SshError::from)?
+        }
+    };
+    let auth_kind = authenticate(&mut handle, target, &target.asker(jump), deps).await?;
     let host_key = *outcome.lock().unwrap();
-    Ok(Connected {
-        handle,
-        host_key,
-        auth_kind,
-    })
+    Ok((handle, host_key, auth_kind))
 }
 
 const MAX_TRIES: usize = 3;
@@ -228,16 +325,17 @@ const MAX_TRIES: usize = 3;
 async fn authenticate(
     handle: &mut Handle,
     target: &Target,
+    asker: &Asker,
     deps: &Deps,
 ) -> Result<&'static str, SshError> {
     let result = match target.auth {
-        AuthMethod::Password => auth_password(handle, target, deps)
+        AuthMethod::Password => auth_password(handle, target, asker, deps)
             .await
             .map(|()| "password"),
-        AuthMethod::PublicKey => auth_public_key(handle, target, deps)
+        AuthMethod::PublicKey => auth_public_key(handle, target, asker, deps)
             .await
             .map(|()| "public_key"),
-        AuthMethod::KeyboardInteractive => auth_keyboard(handle, target, deps)
+        AuthMethod::KeyboardInteractive => auth_keyboard(handle, target, asker, deps)
             .await
             .map(|()| "keyboard_interactive"),
         AuthMethod::Agent => auth_agent(handle, target).await.map(|()| "agent"),
@@ -260,6 +358,7 @@ fn saved_secret(deps: &Deps, target: &Target) -> Option<crate::security::secret:
 
 async fn ask_one(
     deps: &Deps,
+    asker: &Asker,
     method: &'static str,
     text: &str,
     retry: bool,
@@ -270,14 +369,19 @@ async fn ask_one(
     };
     let answer = deps
         .prompts
-        .ask_secrets(deps.session, method, "", "", vec![line], retry)
+        .ask_secrets(deps.session, asker, method, "", "", vec![line], retry)
         .await?;
     answer
         .and_then(|mut v| (!v.is_empty()).then(|| v.remove(0)))
         .ok_or(SshError::Cancelled)
 }
 
-async fn auth_password(handle: &mut Handle, target: &Target, deps: &Deps) -> Result<(), SshError> {
+async fn auth_password(
+    handle: &mut Handle,
+    target: &Target,
+    asker: &Asker,
+    deps: &Deps,
+) -> Result<(), SshError> {
     if let Some(saved) = saved_secret(deps, target)
         && handle
             .authenticate_password(&target.username, saved.expose())
@@ -288,7 +392,7 @@ async fn auth_password(handle: &mut Handle, target: &Target, deps: &Deps) -> Res
     }
     let mut retry = false;
     for _ in 0..MAX_TRIES {
-        let pw = ask_one(deps, "password", "Password", retry).await?;
+        let pw = ask_one(deps, asker, "password", "Password", retry).await?;
         if handle
             .authenticate_password(&target.username, pw.expose())
             .await?
@@ -304,6 +408,7 @@ async fn auth_password(handle: &mut Handle, target: &Target, deps: &Deps) -> Res
 async fn auth_public_key(
     handle: &mut Handle,
     target: &Target,
+    asker: &Asker,
     deps: &Deps,
 ) -> Result<(), SshError> {
     let path = target.key_path.as_deref().ok_or(SshError::KeyUnreadable)?;
@@ -318,7 +423,7 @@ async fn auth_public_key(
                     (Some(s), 0) => {
                         crate::security::secret::SecretString::new(s.expose().to_owned())
                     }
-                    _ => ask_one(deps, "passphrase", "Key passphrase", retry).await?,
+                    _ => ask_one(deps, asker, "passphrase", "Key passphrase", retry).await?,
                 };
                 match load_secret_key(path, Some(pass.expose())) {
                     Ok(k) => {
@@ -343,7 +448,12 @@ async fn auth_public_key(
     }
 }
 
-async fn auth_keyboard(handle: &mut Handle, target: &Target, deps: &Deps) -> Result<(), SshError> {
+async fn auth_keyboard(
+    handle: &mut Handle,
+    target: &Target,
+    asker: &Asker,
+    deps: &Deps,
+) -> Result<(), SshError> {
     let mut response = handle
         .authenticate_keyboard_interactive_start(&target.username, None)
         .await?;
@@ -375,6 +485,7 @@ async fn auth_keyboard(handle: &mut Handle, target: &Target, deps: &Deps) -> Res
                         .prompts
                         .ask_secrets(
                             deps.session,
+                            asker,
                             "keyboardInteractive",
                             &name,
                             &instructions,

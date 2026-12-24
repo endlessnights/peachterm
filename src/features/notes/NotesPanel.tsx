@@ -9,7 +9,7 @@
 import { Trans, useTranslation } from 'react-i18next';
 import { formatDateTime, formatPercent } from '../../i18n/format';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { confirmAction, promptText } from '../../app/dialogs';
+import { confirmAction, promptText, useDialogs } from '../../app/dialogs';
 import { ContextMenu, type MenuEntry } from '../../components/ContextMenu';
 import { Icon } from '../../components/Icon';
 import { ipc } from '../../shared/ipc';
@@ -231,6 +231,15 @@ export function NotesPanel({
         icon: 'copy',
         disabled: text === null,
         onSelect: () => void copyText(text ?? ''),
+      },
+      {
+        kind: 'item',
+        label: t('notes.copyTo.menu'),
+        icon: 'server',
+        onSelect: () =>
+          useDialogs
+            .getState()
+            .open({ kind: 'copyNote', noteId: n.id, title: n.title, connectionId }),
       },
     ];
     if (n.kind === 'localFile') {

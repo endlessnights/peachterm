@@ -17,6 +17,7 @@ pub mod envelope;
 pub mod fsio;
 pub mod profiles;
 pub mod restore;
+pub mod ssh_config;
 pub mod staging;
 
 use crate::error::{AppError, AppResult};
@@ -356,7 +357,26 @@ impl PortabilityService {
     pub fn stage_import(&self, stores: &Stores, path: &Path) -> AppResult<ImportPreview> {
         stores.lock.guard()?;
         let bytes = fsio::read_capped(path, profiles::MAX_IMPORT_BYTES)?;
-        let parsed = profiles::parse_document(&bytes)?;
+        self.stage_parsed(stores, path, profiles::parse_document(&bytes)?)
+    }
+
+    /// The same for an OpenSSH client configuration.
+    pub fn stage_ssh_config(
+        &self,
+        stores: &Stores,
+        path: &Path,
+        home: &Path,
+    ) -> AppResult<ImportPreview> {
+        stores.lock.guard()?;
+        self.stage_parsed(stores, path, ssh_config::parse(path, home)?)
+    }
+
+    fn stage_parsed(
+        &self,
+        stores: &Stores,
+        path: &Path,
+        parsed: profiles::Parsed,
+    ) -> AppResult<ImportPreview> {
         stores.lock.guard()?;
         let (items, counts, keys) = preview_items(stores, &parsed.incoming, None)?;
         let preview = ImportPreview {

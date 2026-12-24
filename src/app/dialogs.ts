@@ -27,6 +27,10 @@ export type DialogState =
   | { kind: 'renameTab'; tabId: string }
   | { kind: 'tabColors'; tabId: string }
   | { kind: 'tunnels'; tabId: string }
+  | { kind: 'palette' }
+  | { kind: 'importSshConfig' }
+  | { kind: 'copyNote'; noteId: Uuid; title: string; connectionId: Uuid }
+  | { kind: 'pasteGuard'; title: string; text: string; onPaste: () => void }
   | { kind: 'linuxHelp'; mode: 'explain' | 'reference'; text?: string }
   | { kind: 'permissions'; issue: import('../features/help/PermissionDialog').PermissionIssue }
   | {

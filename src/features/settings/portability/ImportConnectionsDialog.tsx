@@ -16,7 +16,14 @@ import { ItemTable, NotesSummary, ResultSummary, Stat } from './shared';
  * shows a preview; nothing changes until "Import". Existing profiles are never
  * overwritten silently: the default skips duplicates.
  */
-export function ImportConnectionsDialog({ onClose }: { onClose: () => void }) {
+export function ImportConnectionsDialog({
+  onClose,
+  source = 'json',
+}: {
+  onClose: () => void;
+  /** PeachTerm's own export, or an OpenSSH client configuration. */
+  source?: 'json' | 'sshConfig';
+}) {
   const { t } = useTranslation();
   const refresh = useConnections((s) => s.refresh);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
@@ -36,11 +43,12 @@ export function ImportConnectionsDialog({ onClose }: { onClose: () => void }) {
     [],
   );
 
-  const choose = async () => {
+  const fromSsh = source === 'sshConfig';
+  const choose = async (other = false) => {
     setBusy(true);
     setError(null);
     try {
-      const next = await ipc.connectionsImportPick();
+      const next = await (fromSsh ? ipc.sshConfigImportPick(other) : ipc.connectionsImportPick());
       if (!next) return; // dialog cancelled
       pending.current = next.token;
       setPreview(next);
@@ -101,24 +109,32 @@ export function ImportConnectionsDialog({ onClose }: { onClose: () => void }) {
   if (!preview) {
     return (
       <Dialog
-        title={t('port.import.title')}
+        title={t(fromSsh ? 'port.ssh.title' : 'port.import.title')}
         onClose={onClose}
         footer={
           <>
             <button className="btn" onClick={onClose}>
               {t('common.cancel')}
             </button>
+            {fromSsh && (
+              <button className="btn" onClick={() => void choose(true)} disabled={busy}>
+                {t('port.ssh.other')}
+              </button>
+            )}
             <button className="btn btn-primary" onClick={() => void choose()} disabled={busy}>
-              {t('port.import.chooseFile')}
+              {t(fromSsh ? 'port.ssh.read' : 'port.import.chooseFile')}
             </button>
           </>
         }
       >
         <div className="dialog-body">
           <p>
-            <Trans i18nKey="port.import.select" components={{ kbd: <span className="kbd" /> }} />
+            <Trans
+              i18nKey={fromSsh ? 'port.ssh.select' : 'port.import.select'}
+              components={{ kbd: <span className="kbd" /> }}
+            />
           </p>
-          <div className="hint">{t('port.import.supported')}</div>
+          <div className="hint">{t(fromSsh ? 'port.ssh.supported' : 'port.import.supported')}</div>
           {error && (
             <div className="error-text" role="alert">
               {error}
@@ -131,7 +147,7 @@ export function ImportConnectionsDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog
-      title={t('port.import.title')}
+      title={t(fromSsh ? 'port.ssh.title' : 'port.import.title')}
       wide
       persistent
       onClose={onClose}
@@ -157,7 +173,9 @@ export function ImportConnectionsDialog({ onClose }: { onClose: () => void }) {
     >
       <div className="dialog-body">
         <div className="hint" style={{ wordBreak: 'break-all' }}>
-          {t('port.import.fileLine', { name: preview.fileName, version: preview.formatVersion })}
+          {fromSsh
+            ? preview.fileName
+            : t('port.import.fileLine', { name: preview.fileName, version: preview.formatVersion })}
         </div>
         <div className="stat-grid" role="group" aria-label={t('port.import.summaryAria')}>
           <Stat value={preview.connectionCount} label={t('port.stat.connections')} />
@@ -180,7 +198,9 @@ export function ImportConnectionsDialog({ onClose }: { onClose: () => void }) {
               list:
                 preview.invalid
                   .slice(0, 3)
-                  .map((i) => `${i.kind} #${i.index + 1} (${i.reason})`)
+                  .map((i) =>
+                    i.kind === 'host' ? i.reason : `${i.kind} #${i.index + 1} (${i.reason})`,
+                  )
                   .join('; ') + (preview.invalid.length > 3 ? '…' : ''),
             })}
           </div>

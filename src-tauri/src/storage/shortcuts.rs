@@ -238,6 +238,24 @@ pub fn validate(overrides: &BTreeMap<String, String>) -> Result<(), String> {
     }
 }
 
+/// An action that gained a default after the user had chosen that combination
+/// for something else is recorded as unassigned: the user's binding stays.
+fn yield_defaults(overrides: &mut BTreeMap<String, String>, mac: bool) {
+    let taken: Vec<Combo> = overrides
+        .iter()
+        .filter(|(id, _)| actions().iter().any(|a| &a.id == *id))
+        .filter_map(|(_, accel)| parse(accel, mac).ok())
+        .map(|(combo, _)| combo)
+        .filter(|combo| reserved_reason(combo, mac).is_none())
+        .collect();
+    for action in actions() {
+        let clashes = parse(&action.default, mac).is_ok_and(|(c, _)| taken.contains(&c));
+        if clashes && !overrides.contains_key(&action.id) {
+            overrides.insert(action.id.clone(), String::new());
+        }
+    }
+}
+
 /// For files loaded from disk: if the overrides are not valid as a whole, keep
 /// every override that is valid on top of the ones already kept and drop the
 /// rest (their actions fall back to defaults). Returns the dropped action ids.
@@ -248,7 +266,14 @@ pub fn sanitize(overrides: &mut BTreeMap<String, String>) -> Vec<String> {
     let mut dropped = Vec::new();
     for (action, accel) in std::mem::take(overrides) {
         overrides.insert(action.clone(), accel);
-        if !check(overrides).is_empty() {
+        if check(overrides).is_empty() {
+            continue;
+        }
+        let mut yielded = overrides.clone();
+        yield_defaults(&mut yielded, cfg!(target_os = "macos"));
+        if check(&yielded).is_empty() {
+            *overrides = yielded;
+        } else {
             overrides.remove(&action);
             dropped.push(action);
         }
@@ -358,12 +383,31 @@ mod tests {
             ("lockApp", "Mod+Shift+K"),
             ("ghost", "Mod+Shift+G"),
             ("newTab", "F5"),
-            ("closeTab", "Mod+N"),
+            ("unsplit", "Mod+Shift+K"),
         ]);
         let dropped = sanitize(&mut o);
         assert_eq!(o, map(&[("lockApp", "Mod+Shift+K")]));
         assert_eq!(dropped.len(), 3);
         assert!(validate(&o).is_ok());
+    }
+
+    #[test]
+    fn a_new_default_yields_to_what_the_user_already_bound() {
+        // Mod+K became the palette's default after this file was written.
+        let mut o = map(&[("closeTab", "Mod+N"), ("openSettings", "Mod+K")]);
+        assert!(sanitize(&mut o).is_empty());
+        let expected = map(&[
+            ("closeTab", "Mod+N"),
+            ("commandPalette", ""),
+            ("newConnection", ""),
+            ("openSettings", "Mod+K"),
+        ]);
+        assert_eq!(o, expected);
+        assert!(validate(&o).is_ok(), "settings can still be saved");
+        // A swap survives next to an entry that has to go.
+        let mut o = map(&[("closeTab", "Mod+T"), ("newTab", "Mod+W"), ("rename", "F5")]);
+        assert_eq!(sanitize(&mut o), ["rename"]);
+        assert_eq!(o, map(&[("closeTab", "Mod+T"), ("newTab", "Mod+W")]));
     }
 
     #[test]

@@ -222,7 +222,7 @@ async fn run(
         state: SessionState::Connecting,
     });
     tracing::info!(event = "ssh.connect_started", session_id = %session.id);
-    let Connected { handle, .. } = tokio::select! {
+    let Connected { handle, jumps, .. } = tokio::select! {
         result = client::connect(&target, &deps) => result.inspect_err(|e| {
             tracing::warn!(event = "ssh.connect_failed", session_id = %session.id, reason = e.token());
         })?,
@@ -332,6 +332,12 @@ async fn run(
     let _ = handle
         .disconnect(russh::Disconnect::ByApplication, "", "en")
         .await;
+    // Innermost first: each jump host carried the one after it.
+    for jump in jumps.iter().rev() {
+        let _ = jump
+            .disconnect(russh::Disconnect::ByApplication, "", "en")
+            .await;
+    }
     outcome
 }
 

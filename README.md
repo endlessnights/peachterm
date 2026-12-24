@@ -42,7 +42,7 @@ Known limitations:
   macOS Gatekeeper will warn.
 - Saving passwords on Linux requires a Secret Service provider (GNOME Keyring or KWallet).
 - No X11/Wayland-specific testing yet; no Windows-on-ARM or Linux-on-ARM builds.
-- The interface is English only.
+- The interface is available in English, Russian, German, French, Spanish and Serbian; the documentation is English only.
 
 ## Supported platforms
 

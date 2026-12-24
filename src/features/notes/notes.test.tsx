@@ -682,3 +682,50 @@ describe('settings pages stay put', () => {
     expect(pages.join('|')).not.toMatch(/Notes|Documentation/);
   });
 });
+
+describe('copying a note to another saved connection', () => {
+  const setup = (ssh: MockSsh) => {
+    ssh.notes.items.push(
+      note({ id: 'fresh', title: 'Proxmox', text: 'new text' }),
+      note({ id: 'stale', title: 'Proxmox', text: 'old text', connections: [B] }),
+    );
+  };
+  const openCopy = async () => {
+    const p = await openNotesViaTab();
+    fireEvent.click(await within(p).findByRole('button', { name: 'Document actions' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Copy to another connection…' }));
+    return screen.findByRole('dialog', { name: 'Copy “Proxmox”' });
+  };
+  const of = (ssh: MockSsh, connection: string) =>
+    ssh.notes.items.filter((n) => n.connections.includes(connection));
+
+  it('is a separate copy beside the old note by default; the target is picked from the bookmarks', async () => {
+    const { ssh, open } = await mount(setup);
+    await open('alpha');
+    const dialog = await openCopy();
+    const submit = within(dialog).getByRole('button', { name: 'Copy' });
+    expect(submit).toHaveProperty('disabled', true);
+    expect(within(dialog).queryByRole('checkbox', { name: /alpha/ })).toBeNull(); // not itself
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: /beta/ }));
+    fireEvent.click(submit);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(of(ssh, B).map((n) => [n.title, n.text])).toEqual([
+      ['Proxmox', 'old text'],
+      ['Proxmox (2)', 'new text'],
+    ]);
+    expect(of(ssh, A).map((n) => n.id)).toEqual(['fresh']);
+  });
+
+  it('replaces the old note only when asked, and only detaches it', async () => {
+    const { ssh, open } = await mount(setup);
+    await open('alpha');
+    const dialog = await openCopy();
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: /beta/ }));
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: /Replace an old note/ }));
+    fireEvent.click(within(dialog).getByRole('radio', { name: /Same note everywhere/ }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Share' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(of(ssh, B).map((n) => n.id)).toEqual(['fresh']);
+    expect(ssh.notes.items.find((n) => n.id === 'stale')?.text).toBe('old text');
+  });
+});

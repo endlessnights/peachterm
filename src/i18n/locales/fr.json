@@ -316,7 +316,10 @@
       "cancelled": "Connexion annulée.",
       "key_unreadable": "La clé privée n’a pas pu être lue.",
       "agent_unavailable": "Aucun agent SSH n’est disponible.",
-      "protocol_error": "La connexion SSH a échoué (erreur de protocole)."
+      "protocol_error": "La connexion SSH a échoué (erreur de protocole).",
+      "jump_connect_failed": "L’hôte de rebond est injoignable.",
+      "jump_auth_failed": "L’hôte de rebond a refusé la connexion.",
+      "jump_forward_failed": "L’hôte de rebond est connecté mais n’a pas pu joindre ce serveur."
     },
     "connectionFailed": "La connexion a échoué.",
     "connectionClosed": "Connexion fermée",
@@ -554,7 +557,13 @@
     "conflictHint": "Votre modification reste dans la copie locale ; rien n’a été envoyé. Vous pouvez enregistrer à nouveau plus tard pour réessayer.",
     "uploaded": "{{name}} envoyé.",
     "notAtomic": "remplacé sans renommage atomique",
-    "uploadFailed": "{{name}} n’a pas été envoyé : {{reason}}. Votre copie locale est conservée."
+    "uploadFailed": "{{name}} n’a pas été envoyé : {{reason}}. Votre copie locale est conservée.",
+    "jump": "Se connecter via (hôte de rebond)",
+    "jumpNone": "Directement",
+    "jumpMissing": "Connexion supprimée : en choisir une autre",
+    "jumpHint": "Comme ssh -J : connexion d’abord à ce serveur, puis de là à celui-ci, avec la clé ou le mot de passe de son propre profil.",
+    "production": "Serveur de production",
+    "productionHint": "Cadre rouge autour du terminal et confirmation avant de coller plusieurs lignes."
   },
   "ssh": {
     "hostKey": {
@@ -576,7 +585,9 @@
       "password": "Mot de passe requis",
       "passphrase": "Phrase secrète de la clé requise",
       "keyboardInteractive": "Authentification",
-      "retry": "Cela n’a pas fonctionné. Réessayez."
+      "retry": "Cela n’a pas fonctionné. Réessayez.",
+      "forServer": "Serveur : <strong>{{server}}</strong>",
+      "forJump": "Hôte de rebond : <strong>{{server}}</strong>"
     }
   },
   "sftp": {
@@ -823,7 +834,22 @@
     "openFirst": "Ouvrez {{name}} pour lire ses notes à côté du terminal.",
     "newNoteFor": "Nouvelle note — {{name}}",
     "added": "Note ajoutée. Ouvrez la connexion pour la lire ou la modifier.",
-    "headTitleRich": "Notes — <name>{{name}}</name>"
+    "headTitleRich": "Notes — <name>{{name}}</name>",
+    "copyTo": {
+      "menu": "Copier vers une autre connexion…",
+      "title": "Copier « {{title}} »",
+      "targets": "Connexions",
+      "how": "Mode",
+      "separate": "Copie séparée, modifiée indépendamment",
+      "shared": "Même note partout, les modifications s’y répercutent",
+      "replace": "Remplacer une ancienne note du même nom",
+      "replaceHint": "L’ancienne note est seulement détachée, pas supprimée : elle reste disponible pour être rattachée.",
+      "submit": "Copier",
+      "submitShare": "Partager",
+      "done": "Terminé. Connexions : {{n}}.",
+      "doneReplaced": "Terminé. Connexions : {{n}}, anciennes notes détachées : {{old}}.",
+      "notSaved": "La note n’a pas pu être enregistrée ; elle n’a donc pas été copiée."
+    }
   },
   "monitor": {
     "waiting": "Ressources du serveur…",
@@ -1103,6 +1129,14 @@
       "credsReplace": "Le remplacer par celui de la sauvegarde",
       "credsSkip": "Ignorer : ne rien restaurer pour les profils existants",
       "credsConfirm": "Je confirme que les mots de passe enregistrés existants peuvent être écrasés"
+    },
+    "ssh": {
+      "button": "Importer depuis ~/.ssh/config",
+      "title": "Importer la configuration SSH",
+      "read": "Lire ~/.ssh/config",
+      "other": "Autre fichier…",
+      "select": "Les serveurs de <kbd>~/.ssh/config</kbd> deviennent des connexions enregistrées, ProxyJump compris. Un aperçu s’affiche avant toute modification.",
+      "supported": "Le fichier est seulement lu et aucune de ses commandes n’est exécutée. Les clés privées restent en place ; seuls leurs chemins sont enregistrés."
     }
   },
   "update": {
@@ -1307,7 +1341,8 @@
       "toggleSplitOrientation": "Basculer l’orientation de la division",
       "focusNextPane": "Passer au volet de terminal suivant",
       "unsplit": "Fermer la vue divisée (conserver les sessions)",
-      "explainSelection": "Expliquer la commande sélectionnée"
+      "explainSelection": "Expliquer la commande sélectionnée",
+      "commandPalette": "Palette de commandes"
     },
     "reason": {
       "zoom": "modifie le zoom de la vue web",
@@ -1525,6 +1560,11 @@
       "pathEmpty": "Saisissez un nom de dossier ou un chemin.",
       "pathInvalid": "Le chemin du dossier n’est pas valide. Utilisez des noms séparés par /, sans parties vides, « . » ni « .. ».",
       "tooDeep": "Les dossiers peuvent être imbriqués sur {{max}} niveaux au maximum."
+    },
+    "jump": {
+      "loop": "Les hôtes de rebond forment une boucle.",
+      "tooMany": "Au plus {{max}} hôtes de rebond peuvent être enchaînés.",
+      "missing": "L’hôte de rebond de cette connexion n’existe plus. Modifiez la connexion et choisissez-en un autre."
     }
   },
   "copy": {
@@ -1870,5 +1910,23 @@
   "clipboard": {
     "copied": "{{host}} copié",
     "failed": "Impossible de copier dans le presse-papiers."
+  },
+  "palette": {
+    "title": "Palette de commandes",
+    "placeholder": "Rechercher un serveur, un onglet ou une commande",
+    "empty": "Aucun résultat",
+    "group": {
+      "tabs": "Onglets ouverts",
+      "connections": "Connexions",
+      "actions": "Commandes"
+    },
+    "importSshConfig": "Importer depuis ~/.ssh/config",
+    "backup": "Données et sauvegarde"
+  },
+  "prod": {
+    "badge": "PROD",
+    "pasteTitle": "Coller en production ?",
+    "pasteBody": "<strong>{{name}}</strong> est marqué comme serveur de production. Le presse-papiers contient des sauts de ligne : les commandes s’exécutent dès le collage. Lignes : {{lines}}.",
+    "paste": "Coller et exécuter"
   }
 }

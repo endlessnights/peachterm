@@ -17,6 +17,7 @@ import type {
   ConnectionsExportOutcome,
   DuplicateChoice,
   ImportPreview,
+  NoteCopyResult,
   RestoreOptions,
   RestorePreview,
   RestoreResult,
@@ -148,6 +149,9 @@ export const ipc = {
     includeKeyPaths: boolean,
     notes?: { include: boolean; snapshots: boolean },
   ) => call<ConnectionsExportOutcome>('connections_export', { ids, includeKeyPaths, notes }),
+  /** `~/.ssh/config`, or another file chosen in the native dialog. */
+  sshConfigImportPick: (choose: boolean) =>
+    call<ImportPreview | null>('ssh_config_import_pick', { choose }),
   connectionsImportPick: () => call<ImportPreview | null>('connections_import_pick'),
   connectionsImportApply: (
     token: string,
@@ -194,6 +198,9 @@ export const ipc = {
     call<void>('note_reorder', { connectionId, noteIds }),
   noteAttach: (noteId: Uuid, connectionId: Uuid) =>
     call<void>('note_attach', { noteId, connectionId }),
+  /** Copy to (or share with) other connections; never deletes anything. */
+  noteCopy: (noteId: Uuid, connectionIds: Uuid[], share: boolean, replace: boolean) =>
+    call<NoteCopyResult>('note_copy', { noteId, connectionIds, share, replace }),
   /** Detach from ONE connection; the document stays for the others. */
   noteDetach: (noteId: Uuid, connectionId: Uuid) =>
     call<void>('note_detach', { noteId, connectionId }),

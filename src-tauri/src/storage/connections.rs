@@ -24,6 +24,8 @@ pub(crate) const MAX_NAME: usize = 128;
 pub(crate) const MAX_HOST: usize = 255;
 pub(crate) const MAX_USER: usize = 256;
 pub(crate) const MAX_PATH: usize = 4096;
+/// Jump hosts in front of one server, at most.
+pub const MAX_JUMPS: usize = 5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
@@ -56,6 +58,15 @@ pub struct Connection {
     /// Live resource monitor preference of this connection.
     #[serde(default)]
     pub monitoring: MonitorMode,
+    /// Reach this server through another saved connection (`ssh -J`). A
+    /// reference that no longer resolves makes connecting fail; it never falls
+    /// back to a direct connection.
+    #[serde(default)]
+    pub jump_id: Option<Uuid>,
+    /// The user marked this server as production: the UI frames it and asks
+    /// before pasting several lines.
+    #[serde(default)]
+    pub production: bool,
     pub created_at: u64,
     pub updated_at: u64,
 }
@@ -97,6 +108,10 @@ pub struct ConnectionInput {
     pub folder_id: Option<Uuid>,
     #[serde(default)]
     pub monitoring: Option<MonitorMode>,
+    #[serde(default)]
+    pub jump_id: Option<Uuid>,
+    #[serde(default)]
+    pub production: bool,
 }
 
 fn default_port() -> u16 {
@@ -257,6 +272,41 @@ impl ConnectionTree {
             Some(id) if !self.folder_exists(id) => Err(AppError::NotFound("folder".into())),
             _ => Ok(()),
         }
+    }
+
+    /// The jump hosts in front of `connection`, in the order they are dialled
+    /// (the one contacted directly comes first). Empty = direct connection.
+    ///
+    /// SECURITY: a missing host, a loop or an over-long chain is an error, so a
+    /// broken route can never silently turn into a direct connection.
+    pub fn jump_chain(&self, connection: &Connection) -> AppResult<Vec<Connection>> {
+        let mut chain: Vec<Connection> = Vec::new();
+        let mut cursor = connection.jump_id;
+        while let Some(id) = cursor {
+            if id == connection.id || chain.iter().any(|c| c.id == id) {
+                return Err(AppError::validation_key(
+                    "jump.loop",
+                    "The jump hosts form a loop.",
+                ));
+            }
+            if chain.len() >= MAX_JUMPS {
+                return Err(AppError::validation_key(
+                    "jump.tooMany",
+                    format!("At most {MAX_JUMPS} jump hosts can be chained."),
+                )
+                .with_param("max", MAX_JUMPS));
+            }
+            let Some(next) = self.connections.iter().find(|c| c.id == id) else {
+                return Err(AppError::validation_key(
+                    "jump.missing",
+                    "The jump host of this connection no longer exists. Edit the connection and choose another one.",
+                ));
+            };
+            cursor = next.jump_id;
+            chain.push(next.clone());
+        }
+        chain.reverse();
+        Ok(chain)
     }
 
     /// Position that places a new item after its siblings.
@@ -427,6 +477,8 @@ impl ConnectionStore {
                         .iter_mut()
                         .find(|c| c.id == id)
                         .ok_or_else(|| AppError::NotFound("connection".into()))?;
+                    existing.jump_id = input.jump_id;
+                    existing.production = input.production;
                     existing.name = name;
                     existing.host = host;
                     existing.port = input.port;
@@ -441,7 +493,10 @@ impl ConnectionStore {
                         existing.monitoring = m;
                     }
                     existing.updated_at = now;
-                    Ok(existing.clone())
+                    let saved = existing.clone();
+                    // On error the draft is dropped, so nothing was changed.
+                    doc.jump_chain(&saved)?;
+                    Ok(saved)
                 }
                 None => {
                     let connection = Connection {
@@ -459,9 +514,12 @@ impl ConnectionStore {
                         folder_id: input.folder_id,
                         sort_order: doc.next_order(input.folder_id, false),
                         monitoring: input.monitoring.unwrap_or_default(),
+                        jump_id: input.jump_id,
+                        production: input.production,
                         created_at: now,
                         updated_at: now,
                     };
+                    doc.jump_chain(&connection)?;
                     doc.connections.push(connection.clone());
                     Ok(connection)
                 }
@@ -733,6 +791,8 @@ mod tests {
     fn input(name: &str) -> ConnectionInput {
         ConnectionInput {
             monitoring: None,
+            jump_id: None,
+            production: false,
             id: None,
             name: name.into(),
             host: "example.com".into(),
@@ -1285,5 +1345,107 @@ mod tests {
             names(&store.load().unwrap()),
             vec![("ok".to_string(), None)]
         );
+    }
+
+    fn plain(name: &str, jump: Option<Uuid>) -> ConnectionInput {
+        ConnectionInput {
+            id: None,
+            name: name.into(),
+            host: format!("{name}.example.org"),
+            port: 22,
+            username: "u".into(),
+            auth: AuthMethod::Password,
+            key_path: None,
+            save_password: false,
+            timeout_secs: 15,
+            initial_directory: None,
+            folder_id: None,
+            monitoring: None,
+            jump_id: jump,
+            production: false,
+        }
+    }
+
+    #[test]
+    fn jump_chains_are_ordered_and_loops_missing_hosts_and_long_chains_are_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("connections.json");
+        let store = ConnectionStore::open(path.clone()).unwrap();
+        let outer = store.save_connection(plain("outer", None)).unwrap();
+        let inner = store
+            .save_connection(plain("inner", Some(outer.id)))
+            .unwrap();
+        let mut target = plain("target", Some(inner.id));
+        target.production = true;
+        let target = store.save_connection(target).unwrap();
+
+        let names = |c: &Connection| -> Vec<String> {
+            let chain = store.load().unwrap().jump_chain(c).unwrap();
+            chain.into_iter().map(|c| c.name).collect()
+        };
+        assert_eq!(
+            names(&target),
+            ["outer", "inner"],
+            "dialled first comes first"
+        );
+        assert!(names(&outer).is_empty());
+
+        // outer -> target would close a loop; nothing is saved
+        let before = store.load().unwrap();
+        let mut looping = plain("outer", Some(target.id));
+        looping.id = Some(outer.id);
+        assert!(
+            store
+                .save_connection(looping)
+                .unwrap_err()
+                .to_string()
+                .contains("loop")
+        );
+        let mut own = plain("outer", Some(outer.id));
+        own.id = Some(outer.id);
+        assert!(store.save_connection(own).is_err());
+        assert!(
+            store
+                .save_connection(plain("ghost", Some(Uuid::new_v4())))
+                .is_err()
+        );
+        assert_eq!(store.load().unwrap(), before);
+
+        // both fields survive a restart
+        let reopened = ConnectionStore::open(path).unwrap();
+        let again = reopened.get(target.id).unwrap();
+        assert_eq!((again.jump_id, again.production), (Some(inner.id), true));
+
+        // deleting a jump host leaves a broken route, never a direct one
+        store.delete_connection(inner.id).unwrap();
+        let tree = store.load().unwrap();
+        let target = store.get(target.id).unwrap();
+        assert_eq!(target.jump_id, Some(inner.id));
+        assert!(
+            tree.jump_chain(&target)
+                .unwrap_err()
+                .to_string()
+                .contains("no longer exists")
+        );
+
+        let mut last = store.save_connection(plain("h0", None)).unwrap().id;
+        for i in 1..=MAX_JUMPS {
+            last = store
+                .save_connection(plain(&format!("h{i}"), Some(last)))
+                .unwrap()
+                .id;
+        }
+        assert!(store.save_connection(plain("too-far", Some(last))).is_err());
+    }
+
+    #[test]
+    fn files_without_the_new_fields_load_as_direct_and_not_production() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("connections.json");
+        std::fs::write(&path, r#"{"version":2,"folders":[],"connections":[{"id":"4f3653b1-1f94-4a43-a430-3db9ca1877f9","name":"n","host":"h","port":22,"username":"u","auth":"password","keyPath":null,"savePassword":false,"hasStoredSecret":false,"timeoutSecs":15,"initialDirectory":null,"folderId":null,"createdAt":1,"updatedAt":1}]}"#).unwrap();
+        let store = ConnectionStore::open(path).unwrap();
+        assert!(store.issues().is_empty());
+        let c = &store.load().unwrap().connections[0];
+        assert_eq!((c.jump_id, c.production), (None, false));
     }
 }

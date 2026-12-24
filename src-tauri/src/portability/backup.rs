@@ -162,6 +162,10 @@ struct OutConnection<'a> {
     timeout_secs: u32,
     initial_directory: Option<&'a str>,
     key_path: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    jump: Option<Uuid>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    production: bool,
     created_at: u64,
     updated_at: u64,
 }
@@ -314,6 +318,8 @@ fn build_payload(stores: &Stores, opts: CreateOptions) -> AppResult<Collected> {
             timeout_secs: c.timeout_secs,
             initial_directory: c.initial_directory.as_deref(),
             key_path: c.key_path.as_deref(),
+            jump: c.jump_id,
+            production: c.production,
             created_at: c.created_at,
             updated_at: c.updated_at,
         })

@@ -313,7 +313,10 @@
       "cancelled": "Verbindung abgebrochen.",
       "key_unreadable": "Der private Schlüssel konnte nicht gelesen werden.",
       "agent_unavailable": "Kein SSH-Agent verfügbar.",
-      "protocol_error": "Die SSH-Verbindung ist fehlgeschlagen (Protokollfehler)."
+      "protocol_error": "Die SSH-Verbindung ist fehlgeschlagen (Protokollfehler).",
+      "jump_connect_failed": "Der Jump-Host ist nicht erreichbar.",
+      "jump_auth_failed": "Der Jump-Host hat die Anmeldung abgelehnt.",
+      "jump_forward_failed": "Der Jump-Host ist verbunden, konnte diesen Server aber nicht erreichen."
     },
     "connectionFailed": "Die Verbindung ist fehlgeschlagen.",
     "connectionClosed": "Verbindung geschlossen",
@@ -522,7 +525,13 @@
     "conflictHint": "Ihre Änderung bleibt in der lokalen Kopie; es wurde nichts gesendet. Sie können später erneut speichern, um es nochmals zu versuchen.",
     "uploaded": "{{name}} hochgeladen.",
     "notAtomic": "ohne atomares Umbenennen ersetzt",
-    "uploadFailed": "{{name}} wurde nicht hochgeladen: {{reason}}. Ihre lokale Kopie bleibt erhalten."
+    "uploadFailed": "{{name}} wurde nicht hochgeladen: {{reason}}. Ihre lokale Kopie bleibt erhalten.",
+    "jump": "Verbinden über (Jump-Host)",
+    "jumpNone": "Direkt",
+    "jumpMissing": "Gelöschte Verbindung: bitte andere wählen",
+    "jumpHint": "Wie ssh -J: zuerst Anmeldung auf jenem Server, von dort weiter auf diesen. Es gilt der Schlüssel oder das Passwort seines Profils.",
+    "production": "Produktionsserver",
+    "productionHint": "Roter Rahmen um das Terminal und eine Rückfrage vor dem Einfügen mehrerer Zeilen."
   },
   "ssh": {
     "hostKey": {
@@ -544,7 +553,9 @@
       "password": "Passwort erforderlich",
       "passphrase": "Schlüssel-Passphrase erforderlich",
       "keyboardInteractive": "Authentifizierung",
-      "retry": "Das hat nicht funktioniert. Versuchen Sie es erneut."
+      "retry": "Das hat nicht funktioniert. Versuchen Sie es erneut.",
+      "forServer": "Server: <strong>{{server}}</strong>",
+      "forJump": "Jump-Host: <strong>{{server}}</strong>"
     }
   },
   "sftp": {
@@ -786,7 +797,22 @@
     "openFirst": "Öffnen Sie {{name}}, um die Notizen neben dem Terminal zu lesen.",
     "newNoteFor": "Neue Notiz — {{name}}",
     "added": "Notiz hinzugefügt. Öffnen Sie die Verbindung, um sie zu lesen oder zu bearbeiten.",
-    "headTitleRich": "Notizen — <name>{{name}}</name>"
+    "headTitleRich": "Notizen — <name>{{name}}</name>",
+    "copyTo": {
+      "menu": "In andere Verbindung kopieren…",
+      "title": "„{{title}}“ kopieren",
+      "targets": "Verbindungen",
+      "how": "Art",
+      "separate": "Eigene Kopie, unabhängig bearbeitbar",
+      "shared": "Dieselbe Notiz überall, Änderungen gelten für alle",
+      "replace": "Alte Notiz mit demselben Namen ersetzen",
+      "replaceHint": "Die alte Notiz wird nur gelöst, nicht gelöscht: Sie bleibt unter „Vorhandene Notiz anhängen“ verfügbar.",
+      "submit": "Kopieren",
+      "submitShare": "Teilen",
+      "done": "Fertig. Verbindungen: {{n}}.",
+      "doneReplaced": "Fertig. Verbindungen: {{n}}, alte Notizen gelöst: {{old}}.",
+      "notSaved": "Die Notiz konnte vorher nicht gespeichert werden und wurde nicht kopiert."
+    }
   },
   "monitor": {
     "waiting": "Serverressourcen …",
@@ -1046,6 +1072,14 @@
       "credsReplace": "Durch das aus dem Backup ersetzen",
       "credsSkip": "Überspringen: für vorhandene Profile nichts wiederherstellen",
       "credsConfirm": "Ich bestätige, dass vorhandene gespeicherte Passwörter überschrieben werden dürfen"
+    },
+    "ssh": {
+      "button": "Aus ~/.ssh/config importieren",
+      "title": "Aus SSH-Konfiguration importieren",
+      "read": "~/.ssh/config lesen",
+      "other": "Andere Datei…",
+      "select": "Server aus <kbd>~/.ssh/config</kbd> werden zu gespeicherten Verbindungen, auch mit ProxyJump. Vor jeder Änderung gibt es eine Vorschau.",
+      "supported": "Die Datei wird nur gelesen, kein Befehl daraus wird ausgeführt. Private Schlüssel bleiben, wo sie sind; nur ihre Pfade werden gespeichert."
     }
   },
   "update": {
@@ -1241,7 +1275,8 @@
       "toggleSplitOrientation": "Teilungsrichtung umschalten",
       "focusNextPane": "Nächsten Terminalbereich fokussieren",
       "unsplit": "Geteilte Ansicht schließen (Sitzungen bleiben)",
-      "explainSelection": "Markierten Befehl erklären"
+      "explainSelection": "Markierten Befehl erklären",
+      "commandPalette": "Befehlspalette"
     },
     "reason": {
       "zoom": "ändert den Zoom der Webansicht",
@@ -1455,6 +1490,11 @@
       "pathEmpty": "Geben Sie einen Ordnernamen oder Pfad ein.",
       "pathInvalid": "Der Ordnerpfad ist ungültig. Verwenden Sie durch / getrennte Namen ohne leere Teile, „.“ oder „..“.",
       "tooDeep": "Ordner können höchstens {{max}} Ebenen tief verschachtelt werden."
+    },
+    "jump": {
+      "loop": "Die Jump-Hosts bilden eine Schleife.",
+      "tooMany": "Höchstens {{max}} Jump-Hosts können verkettet werden.",
+      "missing": "Der Jump-Host dieser Verbindung existiert nicht mehr. Bitte die Verbindung bearbeiten und einen anderen wählen."
     }
   },
   "copy": {
@@ -1799,5 +1839,23 @@
   "clipboard": {
     "copied": "{{host}} kopiert",
     "failed": "Kopieren in die Zwischenablage nicht möglich."
+  },
+  "palette": {
+    "title": "Befehlspalette",
+    "placeholder": "Server, Tab oder Befehl suchen",
+    "empty": "Nichts gefunden",
+    "group": {
+      "tabs": "Offene Tabs",
+      "connections": "Verbindungen",
+      "actions": "Befehle"
+    },
+    "importSshConfig": "Aus ~/.ssh/config importieren",
+    "backup": "Daten & Sicherung"
+  },
+  "prod": {
+    "badge": "PROD",
+    "pasteTitle": "In Produktion einfügen?",
+    "pasteBody": "<strong>{{name}}</strong> ist als Produktion markiert. Die Zwischenablage enthält Zeilenumbrüche, Befehle werden also sofort beim Einfügen ausgeführt. Zeilen: {{lines}}.",
+    "paste": "Einfügen und ausführen"
   }
 }

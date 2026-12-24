@@ -5,6 +5,24 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Jump hosts** (`ssh -J`): "Connect through" in the connection editor, up to five hops, with host key checks and
+  credentials per hop. Password prompts now name the server that asks. Export, import and backups carry the setting.
+- **Import from `~/.ssh/config`** with preview, `Include` and `ProxyJump` support. Nothing in the file is executed.
+- **Command palette** (Ctrl+K, in a terminal Ctrl+Shift+K): find a server, an open tab or a command.
+- **Production mark** for connections: red frame, tab and sidebar badge, and a question before a multi-line paste.
+- **Copy a note to other connections**, as a separate copy or as one shared note. Old notes are never overwritten.
+
+### Changed
+
+- The button that shows or hides the connections panel sits left of the panel's title, at the same place on screen
+  whether the panel is open or not.
+
+### Fixed
+
+- Menu entries were squeezed and wrapped when a menu opened near the right window edge (for example "+" in Notes).
+
 ## [0.8.0] - 2026-12-24
 
 ### Added

@@ -43,7 +43,8 @@
   align-items: center;
   gap: 4px;
   height: var(--tab-h);
-  padding: 0 6px 0 12px;
+  /* Left: exactly where the tab bar shows the toggle while this panel is hidden. */
+  padding: 0 6px 0 5px;
   border-bottom: 1px solid var(--line);
 }
 .sidebar-title {
@@ -685,4 +686,49 @@
 .mono {
   font-family: var(--font-mono);
   font-size: 12px;
+}
+
+/* ---------- production mark ---------- */
+
+.prod-badge {
+  flex: none;
+  padding: 0 5px;
+  border-radius: 3px;
+  /* Fixed: --danger is too light behind small white text in the dark themes. */
+  background: #c42b2b;
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 14px;
+}
+.tab[data-production]::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--danger);
+}
+/* Drawn over the terminal without taking part in its layout: marking a server
+   never resizes a running session. */
+.terminal-view[data-production]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border: 2px solid var(--danger);
+  pointer-events: none;
+}
+.prod-corner {
+  position: absolute;
+  top: 6px;
+  right: 18px;
+  z-index: 3;
+  pointer-events: none;
+}
+.terminal-view[data-production] .terminal-search {
+  top: 26px;
+}
+.auth-server {
+  overflow-wrap: anywhere;
 }

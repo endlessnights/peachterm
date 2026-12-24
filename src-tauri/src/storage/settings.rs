@@ -936,7 +936,7 @@ mod tests {
         let path = dir.path().join("settings.json");
         std::fs::write(
             &path,
-            r#"{"appearance":{"theme":"light"},"shortcuts":{"lockApp":"Mod+Shift+K","newTab":"F5","closeTab":"Mod+N"}}"#,
+            r#"{"appearance":{"theme":"light"},"shortcuts":{"lockApp":"Mod+Shift+K","newTab":"F5","unsplit":"Mod+Shift+K"}}"#,
         )
         .unwrap();
         let store = SettingsStore::open(path).unwrap();

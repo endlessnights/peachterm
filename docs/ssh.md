@@ -28,6 +28,27 @@ single-use unguessable ids, time out after 180 s and are cancelled when the
 session ends. Passwords travel only inside the answer command and are wiped
 from the dialog afterwards; they are never stored in a renderer store.
 
+## Jump hosts (`ssh -J`)
+
+**Connect through** in the connection editor names another saved connection. The
+app logs in there first and opens a `direct-tcpip` channel to the target; the
+target's own SSH handshake runs inside it, so the jump host only relays encrypted
+data. Host keys are checked and credentials asked for on every hop, and the
+password prompt says which server is asking. SFTP, monitoring and tunnels use the
+final connection, so a tunnel's destination is resolved on the target.
+
+Up to five hops can be chained; loops are refused when saving. If the jump host
+was deleted or cannot be reached the connection fails. It never falls back to a
+direct connection. For `ssh -J root@bastion -L 3000:… user@inner`, save the bastion,
+choose it in the profile of `inner` and add the `-L` forwards as SSH tunnels.
+
+## Production mark
+
+**Production server** draws a red frame around the terminal, marks the tab and the
+sidebar entry, and asks before pasting text that contains a line break, because
+the shell runs such text at once. This covers every way of pasting. It is a
+reminder, not an access control: typed input is not checked.
+
 ## Data path and back-pressure
 
 russh channel → 8 ms / 64 KiB coalescing → Tauri `Channel` (base64) →

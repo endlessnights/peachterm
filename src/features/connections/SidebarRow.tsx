@@ -111,6 +111,9 @@ export const SidebarRow = memo(function SidebarRow(props: RowProps) {
       ) : (
         <span className="row-label">{label}</span>
       )}
+      {!renaming && node.kind === 'connection' && node.connection.production && (
+        <span className="prod-badge">{t('prod.badge')}</span>
+      )}
       {!renaming && hostMeta && <span className="row-meta">{hostMeta}</span>}
       {!renaming && isFolder && <span className="row-count">{count}</span>}
       {!renaming && notes > 0 && (

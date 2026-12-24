@@ -613,6 +613,115 @@ impl NotesStore {
         })
     }
 
+    /// Bring a note to other connections in one step: as the SAME note
+    /// (`share`: later edits show everywhere) or as an independent copy for each.
+    ///
+    /// With `replace`, notes of the same title on the target are detached from
+    /// it. They are never deleted: a note nobody uses stays available under
+    /// "Attach an existing note". Without it a copy gets a free title.
+    pub fn copy_to(
+        &self,
+        id: Uuid,
+        targets: &[Uuid],
+        share: bool,
+        replace: bool,
+    ) -> AppResult<CopyResult> {
+        let source = self.get(id)?;
+        let text = match source.kind {
+            NoteKind::Internal => Some(self.read_internal(id)?),
+            _ => None,
+        };
+        let offline = match source.offline {
+            Some(_) => self.read_offline(id)?,
+            None => None,
+        };
+        let same = |a: &str, b: &str| a.trim().to_lowercase() == b.trim().to_lowercase();
+        let mut result = CopyResult::default();
+        let mut files: Vec<PathBuf> = Vec::new();
+        let outcome = self.update(|d| {
+            let mut done = HashSet::new();
+            for target in targets.iter().copied().filter(|t| done.insert(*t)) {
+                let attached = |n: &Note| n.connections.contains(&target);
+                if share && d.notes.iter().any(|n| n.id == id && attached(n)) {
+                    result.already += 1;
+                    continue;
+                }
+                let twins: Vec<Uuid> = d
+                    .notes
+                    .iter()
+                    .filter(|n| attached(n) && same(&n.title, &source.title))
+                    .map(|n| n.id)
+                    .collect();
+                if replace {
+                    for twin in &twins {
+                        Self::note_mut(d, *twin)?
+                            .connections
+                            .retain(|c| *c != target);
+                        if let Some(o) = d.order.get_mut(&target) {
+                            o.retain(|i| i != twin);
+                        }
+                    }
+                    result.replaced += twins.len();
+                }
+                Self::check_connection_room(d, target)?;
+                if share {
+                    let n = Self::note_mut(d, id)?;
+                    if n.connections.len() >= MAX_ATTACHMENTS_PER_NOTE {
+                        return Err(AppError::Validation(
+                            "This note is attached to too many connections.".into(),
+                        ));
+                    }
+                    n.connections.push(target);
+                    d.order.entry(target).or_default().push(id);
+                    d.last_selected.insert(target, id);
+                } else {
+                    Self::check_room(d, target)?;
+                    let mut title = source.title.clone();
+                    let mut number = 2;
+                    while d
+                        .notes
+                        .iter()
+                        .any(|n| attached(n) && same(&n.title, &title))
+                    {
+                        let stem: String = source.title.chars().take(100).collect();
+                        title = format!("{stem} ({number})");
+                        number += 1;
+                    }
+                    let now = now_secs();
+                    let copy = Note {
+                        id: Uuid::new_v4(),
+                        title,
+                        created_at: now,
+                        updated_at: now,
+                        connections: vec![target],
+                        offline: source.offline.filter(|_| offline.is_some()),
+                        ..source.clone()
+                    };
+                    // Content first: metadata never refers to a missing file.
+                    if let Some(text) = &text {
+                        let path = self.content_path(copy.id);
+                        fsio::write_atomic(&path, text.as_bytes(), true)?;
+                        files.push(path);
+                    }
+                    if let Some(text) = &offline {
+                        let path = self.offline_path(copy.id);
+                        fsio::write_atomic(&path, text.as_bytes(), true)?;
+                        files.push(path);
+                    }
+                    self.insert(d, copy, target);
+                }
+                result.copied += 1;
+            }
+            Ok(())
+        });
+        if outcome.is_err() {
+            for f in &files {
+                let _ = std::fs::remove_file(f);
+            }
+        }
+        outcome.map(|()| result)
+    }
+
     /// Detach from ONE connection. The note itself (and its other attachments) stay.
     pub fn detach(&self, id: Uuid, connection: Uuid) -> AppResult<()> {
         self.update(|d| {
@@ -717,6 +826,17 @@ impl NotesStore {
     pub(crate) fn snapshot_doc(&self) -> AppResult<Vec<Note>> {
         Ok(self.lock()?.notes.clone())
     }
+}
+
+/// What [`NotesStore::copy_to`] did, per target connection.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CopyResult {
+    pub copied: usize,
+    /// Old notes of the same title that were detached (still stored).
+    pub replaced: usize,
+    /// Targets that already had this very note.
+    pub already: usize,
 }
 
 #[cfg(test)]
@@ -1057,5 +1177,96 @@ mod tests {
             .map(|r| r.count())
             .unwrap_or(0);
         assert_eq!(leftovers, 0, "the content file was removed again");
+    }
+
+    #[test]
+    fn a_copy_is_independent_and_an_old_note_is_replaced_only_on_request() {
+        let (_d, s) = store();
+        let (a, b) = ids();
+        let c = Uuid::new_v4();
+        let src = s
+            .create_internal(a, "Proxmox", DocFormat::Markdown, "fresh")
+            .unwrap();
+        let old = s
+            .create_internal(b, "proxmox ", DocFormat::Markdown, "stale")
+            .unwrap();
+
+        // beside the old one, under a free title
+        let r = s.copy_to(src.id, &[b, c, b], false, false).unwrap();
+        assert_eq!((r.copied, r.replaced, r.already), (2, 0, 0));
+        let titles = |x: Uuid| -> Vec<String> {
+            let l = s.list_for_connection(x).unwrap();
+            l.into_iter().map(|n| n.title).collect()
+        };
+        assert_eq!(titles(b), ["proxmox", "Proxmox (2)"]);
+        assert_eq!(titles(c), ["Proxmox"]);
+        let copy = s.list_for_connection(c).unwrap()[0].clone();
+        assert_ne!(copy.id, src.id);
+        s.write_internal(copy.id, "changed on c").unwrap();
+        assert_eq!(
+            s.read_internal(src.id).unwrap(),
+            "fresh",
+            "copies do not write back"
+        );
+
+        // replacing detaches the old note; its text is still there
+        let r = s.copy_to(src.id, &[b], false, true).unwrap();
+        assert_eq!((r.copied, r.replaced), (1, 1));
+        assert_eq!(titles(b), ["Proxmox (2)", "Proxmox"]);
+        assert_eq!(s.read_internal(old.id).unwrap(), "stale");
+        assert!(
+            s.list_all()
+                .unwrap()
+                .iter()
+                .any(|n| n.id == old.id && n.orphan)
+        );
+    }
+
+    #[test]
+    fn sharing_attaches_the_same_note_and_links_are_copied_as_links() {
+        let (d, s) = store();
+        let (a, b) = ids();
+        let src = s
+            .create_internal(a, "Runbook", DocFormat::Text, "v1")
+            .unwrap();
+        s.create_internal(b, "Runbook", DocFormat::Text, "old")
+            .unwrap();
+        let r = s.copy_to(src.id, &[b], true, true).unwrap();
+        assert_eq!((r.copied, r.replaced), (1, 1));
+        s.write_internal(src.id, "v2").unwrap();
+        let on_b = s.list_for_connection(b).unwrap();
+        assert_eq!(on_b.len(), 1);
+        assert_eq!(s.read_internal(on_b[0].id).unwrap(), "v2");
+        assert_eq!(s.copy_to(src.id, &[b], true, false).unwrap().already, 1);
+
+        let web = s
+            .create_link(
+                a,
+                "Wiki",
+                NoteKind::RemoteUrl,
+                DocFormat::Html,
+                "https://example.org/x",
+            )
+            .unwrap();
+        s.save_offline(web.id, "snapshot", DocFormat::Html).unwrap();
+        s.copy_to(web.id, &[b], false, false).unwrap();
+        let copy = s
+            .list_for_connection(b)
+            .unwrap()
+            .into_iter()
+            .find(|n| n.title == "Wiki")
+            .unwrap();
+        assert_eq!(copy.source.as_deref(), Some("https://example.org/x"));
+        assert_eq!(
+            s.read_offline(copy.id).unwrap().as_deref(),
+            Some("snapshot")
+        );
+        // everything is still there after a restart
+        drop(s);
+        let again = NotesStore::open(d.path()).unwrap();
+        assert_eq!(
+            again.read_offline(copy.id).unwrap().as_deref(),
+            Some("snapshot")
+        );
     }
 }

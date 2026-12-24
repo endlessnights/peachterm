@@ -7,6 +7,8 @@ use serde_json::json;
 pub(crate) fn conn(name: &str, host: &str, port: u16, user: &str) -> Connection {
     Connection {
         monitoring: Default::default(),
+        jump_id: None,
+        production: false,
         id: Uuid::new_v4(),
         name: name.into(),
         host: host.into(),
@@ -459,6 +461,8 @@ fn inc(name: &str, host: &str, port: u16, user: &str) -> IncomingConnection {
         order: 0,
         created_at: None,
         updated_at: None,
+        jump: None,
+        production: false,
     }
 }
 
@@ -947,4 +951,86 @@ fn unix_paths_are_classified_by_unix_rules() {
         KeyPathState::Unchecked,
         "a leading // is never probed, even though Unix treats it as a local path"
     );
+}
+
+#[test]
+fn jump_hosts_and_the_production_mark_survive_export_and_import() {
+    let bastion = conn("bastion", "bastion.example.org", 22, "root");
+    let mut inner = conn("inner", "10.0.0.10", 22, "deploy");
+    inner.jump_id = Some(bastion.id);
+    inner.production = true;
+    let inner_id = inner.id;
+    let tree = ConnectionTree {
+        connections: vec![
+            inner,
+            conn("other", "other.example.org", 22, "u"),
+            bastion.clone(),
+        ],
+        ..Default::default()
+    };
+    // Exporting only the inner server brings its bastion along.
+    let (v, stats) = export_json(&tree, Some(&[inner_id].into()), false);
+    assert_eq!(stats.connections, 2);
+    assert!(
+        !v.to_string().contains(&bastion.id.to_string()),
+        "local ids stay private"
+    );
+    let parsed = parse(v);
+    assert!(parsed.invalid.is_empty() && parsed.unsupported_fields.is_empty());
+
+    // a clean machine
+    let by =
+        |t: &ConnectionTree, n: &str| t.connections.iter().find(|c| c.name == n).unwrap().clone();
+    let r = run(
+        &ConnectionTree::default(),
+        &parsed.incoming,
+        DuplicatePolicy::Skip,
+        &[],
+    );
+    let (new_inner, new_bastion) = (by(&r.tree, "inner"), by(&r.tree, "bastion"));
+    assert_eq!(new_inner.jump_id, Some(new_bastion.id));
+    assert!(new_inner.production && !new_bastion.production);
+
+    // a machine that already has the bastion under another id: reuse it
+    let mine = conn("my bastion", "bastion.example.org", 22, "root");
+    let mine_id = mine.id;
+    let base = ConnectionTree {
+        connections: vec![mine],
+        ..Default::default()
+    };
+    let r = run(&base, &parsed.incoming, DuplicatePolicy::Skip, &[]);
+    assert_eq!(by(&r.tree, "inner").jump_id, Some(mine_id));
+}
+
+#[test]
+fn an_unresolved_jump_host_never_becomes_a_direct_connection_and_loops_are_refused() {
+    let mut lost = sample_conn(ID1, "10.0.0.10");
+    lost["jump"] = json!(ID3);
+    let parsed = parse(doc(json!([]), json!([lost])));
+    let r = run(
+        &ConnectionTree::default(),
+        &parsed.incoming,
+        DuplicatePolicy::Skip,
+        &[],
+    );
+    let c = &r.tree.connections[0];
+    assert!(c.jump_id.is_some());
+    assert!(r.tree.jump_chain(c).is_err());
+
+    let (mut a, mut b) = (sample_conn(ID1, "a"), sample_conn(ID2, "b"));
+    a["jump"] = json!(ID2);
+    b["jump"] = json!(ID1);
+    let parsed = parse(doc(json!([]), json!([a, b])));
+    let refused = merge(
+        &ConnectionTree::default(),
+        &MergeRequest {
+            incoming: &parsed.incoming,
+            selected: None,
+            policy: DuplicatePolicy::Skip,
+            update: &HashSet::new(),
+            preserve_ids: false,
+            now: 1,
+        },
+    );
+    assert!(refused.is_err());
 }

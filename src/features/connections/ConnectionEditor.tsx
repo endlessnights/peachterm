@@ -53,6 +53,8 @@ export function ConnectionEditor({ connection, defaultFolderId, onClose }: Props
           initialDirectory: connection.initialDirectory,
           folderId: connection.folderId,
           monitoring: connection.monitoring,
+          jumpId: connection.jumpId,
+          production: connection.production,
         }
       : {
           id: null,
@@ -67,6 +69,8 @@ export function ConnectionEditor({ connection, defaultFolderId, onClose }: Props
           initialDirectory: null,
           folderId: defaultFolderId,
           monitoring: 'inherit',
+          jumpId: null,
+          production: false,
         },
   );
   // The password lives only in this component until it is handed to Rust.
@@ -88,6 +92,25 @@ export function ConnectionEditor({ connection, defaultFolderId, onClose }: Props
         .sort((a, b) => a.label.localeCompare(b.label)),
     [folders],
   );
+
+  // Every other connection that does not itself run through this one.
+  const connections = useConnections((s) => s.tree.connections);
+  const jumpOptions = useMemo(() => {
+    const byId = new Map(connections.map((c) => [c.id, c]));
+    const passesHere = (id: Uuid) => {
+      const seen = new Set<Uuid>();
+      for (let cursor: Uuid | null = id; cursor && !seen.has(cursor);) {
+        if (cursor === connection?.id) return true;
+        seen.add(cursor);
+        cursor = byId.get(cursor)?.jumpId ?? null;
+      }
+      return false;
+    };
+    return connections
+      .filter((c) => !passesHere(c.id))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [connections, connection?.id]);
+  const jumpMissing = !!form.jumpId && !connections.some((c) => c.id === form.jumpId);
 
   const update = <K extends keyof ConnectionInput>(key: K, value: ConnectionInput[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -318,6 +341,35 @@ export function ConnectionEditor({ connection, defaultFolderId, onClose }: Props
             <option value="disabled">{t('editor.monitorOff')}</option>
           </select>
         </label>
+        <label className="field">
+          <span>{t('editor.jump')}</span>
+          <select
+            className="select"
+            value={form.jumpId ?? ''}
+            onChange={(e) => update('jumpId', e.target.value || null)}
+          >
+            <option value="">{t('editor.jumpNone')}</option>
+            {jumpMissing && <option value={form.jumpId ?? ''}>{t('editor.jumpMissing')}</option>}
+            {jumpOptions.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} ({c.username ? `${c.username}@` : ''}
+                {c.host})
+              </option>
+            ))}
+          </select>
+          <span className="hint">{t('editor.jumpHint')}</span>
+        </label>
+        <div className="field">
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={form.production ?? false}
+              onChange={(e) => update('production', e.target.checked)}
+            />
+            {t('editor.production')}
+          </label>
+          <span className="hint">{t('editor.productionHint')}</span>
+        </div>
         {error && (
           <div className="error-text" role="alert">
             {error}

@@ -316,7 +316,10 @@
       "cancelled": "Veza je otkazana.",
       "key_unreadable": "Privatni ključ nije mogao da se pročita.",
       "agent_unavailable": "SSH agent nije dostupan.",
-      "protocol_error": "SSH veza nije uspela (greška protokola)."
+      "protocol_error": "SSH veza nije uspela (greška protokola).",
+      "jump_connect_failed": "Jump host nije dostupan.",
+      "jump_auth_failed": "Jump host nije prihvatio prijavu.",
+      "jump_forward_failed": "Jump host je povezan, ali nije mogao da dođe do ovog servera."
     },
     "connectionFailed": "Veza nije uspela.",
     "connectionClosed": "Veza je zatvorena",
@@ -554,7 +557,13 @@
     "conflictHint": "Vaša izmena ostaje u lokalnoj kopiji; ništa nije poslato. Kasnije možete ponovo sačuvati da pokušate opet.",
     "uploaded": "{{name}} je otpremljen.",
     "notAtomic": "zamenjen bez atomskog preimenovanja",
-    "uploadFailed": "{{name}} nije otpremljen: {{reason}}. Vaša lokalna kopija je sačuvana."
+    "uploadFailed": "{{name}} nije otpremljen: {{reason}}. Vaša lokalna kopija je sačuvana.",
+    "jump": "Poveži se preko (jump host)",
+    "jumpNone": "Direktno",
+    "jumpMissing": "Veza je obrisana: izaberi drugu",
+    "jumpHint": "Kao ssh -J: prvo prijava na taj server, a odatle na ovaj. Koristi se ključ ili lozinka iz njegovog profila.",
+    "production": "Produkcioni server",
+    "productionHint": "Crveni okvir oko terminala i pitanje pre lepljenja više redova."
   },
   "ssh": {
     "hostKey": {
@@ -576,7 +585,9 @@
       "password": "Potrebna je lozinka",
       "passphrase": "Potrebna je fraza lozinke ključa",
       "keyboardInteractive": "Autentifikacija",
-      "retry": "Nije uspelo. Pokušajte ponovo."
+      "retry": "Nije uspelo. Pokušajte ponovo.",
+      "forServer": "Server: <strong>{{server}}</strong>",
+      "forJump": "Jump host: <strong>{{server}}</strong>"
     }
   },
   "sftp": {
@@ -823,7 +834,22 @@
     "openFirst": "Otvorite {{name}} da biste čitali njene beleške pored terminala.",
     "newNoteFor": "Nova beleška — {{name}}",
     "added": "Beleška je dodata. Otvorite vezu da biste je pročitali ili izmenili.",
-    "headTitleRich": "Beleške — <name>{{name}}</name>"
+    "headTitleRich": "Beleške — <name>{{name}}</name>",
+    "copyTo": {
+      "menu": "Kopiraj u drugu vezu…",
+      "title": "Kopiraj „{{title}}“",
+      "targets": "Veze",
+      "how": "Način",
+      "separate": "Zasebna kopija, menja se nezavisno",
+      "shared": "Ista beleška svuda, izmene se vide u svim vezama",
+      "replace": "Zameni staru belešku istog naziva",
+      "replaceHint": "Stara beleška se samo odvaja, ne briše: može se ponovo priložiti.",
+      "submit": "Kopiraj",
+      "submitShare": "Podeli",
+      "done": "Gotovo. Veza: {{n}}.",
+      "doneReplaced": "Gotovo. Veza: {{n}}, odvojenih starih beleški: {{old}}.",
+      "notSaved": "Beleška nije mogla da se sačuva, pa nije kopirana."
+    }
   },
   "monitor": {
     "waiting": "Resursi servera…",
@@ -1103,6 +1129,14 @@
       "credsReplace": "Zameni onom iz kopije",
       "credsSkip": "Preskoči: ne vraćaj ništa za postojeće profile",
       "credsConfirm": "Potvrđujem da postojeće sačuvane lozinke mogu biti prepisane"
+    },
+    "ssh": {
+      "button": "Uvezi iz ~/.ssh/config",
+      "title": "Uvoz iz SSH konfiguracije",
+      "read": "Pročitaj ~/.ssh/config",
+      "other": "Druga datoteka…",
+      "select": "Serveri iz <kbd>~/.ssh/config</kbd> postaju sačuvane veze, uključujući ProxyJump. Pre bilo kakve izmene videćeš pregled.",
+      "supported": "Datoteka se samo čita i nijedna komanda iz nje se ne izvršava. Privatni ključevi ostaju gde jesu; čuvaju se samo putanje."
     }
   },
   "update": {
@@ -1307,7 +1341,8 @@
       "toggleSplitOrientation": "Promeni orijentaciju podele",
       "focusNextPane": "Fokusiraj sledeće okno terminala",
       "unsplit": "Zatvori podeljeni prikaz (sesije se čuvaju)",
-      "explainSelection": "Objasni izabranu komandu"
+      "explainSelection": "Objasni izabranu komandu",
+      "commandPalette": "Paleta komandi"
     },
     "reason": {
       "zoom": "menja uvećanje veb prikaza",
@@ -1525,6 +1560,11 @@
       "pathEmpty": "Unesite naziv fascikle ili putanju.",
       "pathInvalid": "Putanja fascikle nije ispravna. Koristite nazive razdvojene sa /, bez praznih delova, „.“ ili „..“.",
       "tooDeep": "Fascikle mogu biti ugnežđene najviše {{max}} nivoa duboko."
+    },
+    "jump": {
+      "loop": "Jump hostovi prave petlju.",
+      "tooMany": "Može se povezati najviše {{max}} jump hostova.",
+      "missing": "Jump host ove veze više ne postoji. Izmeni vezu i izaberi drugi."
     }
   },
   "copy": {
@@ -1870,5 +1910,23 @@
   "clipboard": {
     "copied": "Kopirano: {{host}}",
     "failed": "Kopiranje u clipboard nije uspelo."
+  },
+  "palette": {
+    "title": "Paleta komandi",
+    "placeholder": "Pronađi server, karticu ili komandu",
+    "empty": "Ništa nije pronađeno",
+    "group": {
+      "tabs": "Otvorene kartice",
+      "connections": "Veze",
+      "actions": "Komande"
+    },
+    "importSshConfig": "Uvezi iz ~/.ssh/config",
+    "backup": "Podaci i rezervne kopije"
+  },
+  "prod": {
+    "badge": "PROD",
+    "pasteTitle": "Nalepiti na produkciju?",
+    "pasteBody": "<strong>{{name}}</strong> je označen kao produkcija. Clipboard sadrži prelome redova, pa se komande izvršavaju čim se nalepe. Redova: {{lines}}.",
+    "paste": "Nalepi i izvrši"
   }
 }

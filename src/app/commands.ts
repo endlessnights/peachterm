@@ -13,7 +13,7 @@ import { useSettings } from '../features/settings/store';
 import type { ActionId } from '../shared/shortcuts';
 import { useLock } from '../features/lock/store';
 import { connect, duplicateTab, newFolder, requestCloseTab } from './actions';
-import { openConnectionEditor, openSettings } from './dialogs';
+import { openConnectionEditor, openSettings, useDialogs } from './dialogs';
 import { t } from '../i18n';
 
 const selectedItem = () => {
@@ -77,6 +77,8 @@ export function focusSearch() {
 
 export function runAction(id: ActionId) {
   switch (id) {
+    case 'commandPalette':
+      return useDialogs.getState().open({ kind: 'palette' });
     case 'newTab':
       return newTab();
     case 'newConnection': {

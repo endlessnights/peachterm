@@ -23,6 +23,10 @@ import { listenForEditor } from '../features/editor/store';
 import { SshPromptHost } from '../features/ssh/PromptDialogs';
 import { listenForPrompts } from '../features/ssh/promptStore';
 import { TabColorsDialog } from '../features/sessions/TabColorsDialog';
+import { CopyNoteDialog } from '../features/notes/CopyNoteDialog';
+import { CommandPalette } from '../features/palette/CommandPalette';
+import { ImportConnectionsDialog } from '../features/settings/portability/ImportConnectionsDialog';
+import { PasteGuardDialog } from '../features/terminal/PasteGuardDialog';
 import { RenameTabDialog } from '../features/sessions/RenameTabDialog';
 import { SettingsDialog } from '../features/settings/SettingsDialog';
 import { useSettings } from '../features/settings/store';
@@ -255,6 +259,28 @@ function DialogHost() {
       return <PermissionDialog issue={dialog.issue} onClose={close} />;
     case 'tunnels':
       return <TunnelsDialog tabId={dialog.tabId} onClose={close} />;
+    case 'palette':
+      return <CommandPalette onClose={close} />;
+    case 'importSshConfig':
+      return <ImportConnectionsDialog source="sshConfig" onClose={close} />;
+    case 'copyNote':
+      return (
+        <CopyNoteDialog
+          noteId={dialog.noteId}
+          title={dialog.title}
+          connectionId={dialog.connectionId}
+          onClose={close}
+        />
+      );
+    case 'pasteGuard':
+      return (
+        <PasteGuardDialog
+          title={dialog.title}
+          text={dialog.text}
+          onPaste={dialog.onPaste}
+          onClose={close}
+        />
+      );
     case 'settings':
       return <SettingsDialog onClose={close} initialPage={dialog.page} />;
     case 'confirm':

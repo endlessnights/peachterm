@@ -15,6 +15,7 @@ import { t as tr } from '../i18n';
 import definitions from './shortcutDefaults.json';
 
 export type ActionId =
+  | 'commandPalette'
   | 'newTab'
   | 'newConnection'
   | 'closeTab'

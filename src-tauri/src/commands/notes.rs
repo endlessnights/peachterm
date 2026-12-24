@@ -14,7 +14,7 @@ use crate::error::{AppError, AppResult};
 use crate::notes::local::{self, LocalProblem};
 use crate::notes::model::{DocFormat, NoteKind, OfflineMeta};
 use crate::notes::remote;
-use crate::notes::store::NoteSummary;
+use crate::notes::store::{CopyResult, NoteSummary};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -355,6 +355,26 @@ pub async fn note_attach(
     state.lock.guard()?;
     state.connections.get(connection_id)?;
     state.notes.attach(note_id, connection_id)
+}
+
+/// Copy a note to other saved connections, or attach the same note to them.
+#[tauri::command]
+pub async fn note_copy(
+    state: AppStateRef<'_>,
+    note_id: Uuid,
+    connection_ids: Vec<Uuid>,
+    share: bool,
+    replace: bool,
+) -> AppResult<CopyResult> {
+    state.lock.guard()?;
+    for id in &connection_ids {
+        state.connections.get(*id)?;
+    }
+    let result = state
+        .notes
+        .copy_to(note_id, &connection_ids, share, replace)?;
+    tracing::info!(event = "notes.copied", count = result.copied as u64);
+    Ok(result)
 }
 
 /// "Detach from this connection": the document stays for everyone else.

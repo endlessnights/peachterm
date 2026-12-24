@@ -313,7 +313,10 @@
       "cancelled": "Connection cancelled.",
       "key_unreadable": "The private key could not be read.",
       "agent_unavailable": "No SSH agent is available.",
-      "protocol_error": "The SSH connection failed (protocol error)."
+      "protocol_error": "The SSH connection failed (protocol error).",
+      "jump_connect_failed": "The jump host could not be reached.",
+      "jump_auth_failed": "The jump host did not accept the login.",
+      "jump_forward_failed": "The jump host is connected, but could not reach this server."
     },
     "connectionFailed": "The connection failed.",
     "connectionClosed": "Connection closed",
@@ -522,7 +525,13 @@
     "conflictHint": "Your edit stays in the local copy; nothing was sent. You can save again later to retry.",
     "uploaded": "Uploaded {{name}}.",
     "notAtomic": "replaced without an atomic rename",
-    "uploadFailed": "{{name}} was not uploaded: {{reason}}. Your local copy is kept."
+    "uploadFailed": "{{name}} was not uploaded: {{reason}}. Your local copy is kept.",
+    "jump": "Connect through (jump host)",
+    "jumpNone": "Directly",
+    "jumpMissing": "Deleted connection: choose another",
+    "jumpHint": "Like ssh -J: first a login on that server, from there on to this one. It uses the key or password of its own profile.",
+    "production": "Production server",
+    "productionHint": "Red frame around the terminal, and a question before several lines are pasted."
   },
   "ssh": {
     "hostKey": {
@@ -544,7 +553,9 @@
       "password": "Password required",
       "passphrase": "Key passphrase required",
       "keyboardInteractive": "Authentication",
-      "retry": "That did not work. Try again."
+      "retry": "That did not work. Try again.",
+      "forServer": "Server: <strong>{{server}}</strong>",
+      "forJump": "Jump host: <strong>{{server}}</strong>"
     }
   },
   "sftp": {
@@ -786,7 +797,22 @@
     "openFirst": "Open {{name}} to read its notes beside the terminal.",
     "newNoteFor": "New note — {{name}}",
     "added": "Note added. Open the connection to read or edit it.",
-    "headTitleRich": "Notes — <name>{{name}}</name>"
+    "headTitleRich": "Notes — <name>{{name}}</name>",
+    "copyTo": {
+      "menu": "Copy to another connection…",
+      "title": "Copy “{{title}}”",
+      "targets": "Connections",
+      "how": "How",
+      "separate": "Separate copy, edited on its own",
+      "shared": "Same note everywhere, edits show in all of them",
+      "replace": "Replace an old note with the same name",
+      "replaceHint": "The old note is only detached, not deleted: it stays under “Attach an existing note”.",
+      "submit": "Copy",
+      "submitShare": "Share",
+      "done": "Done. Connections: {{n}}.",
+      "doneReplaced": "Done. Connections: {{n}}, old notes detached: {{old}}.",
+      "notSaved": "The note could not be saved first, so it was not copied."
+    }
   },
   "monitor": {
     "waiting": "Server resources…",
@@ -1046,6 +1072,14 @@
       "credsReplace": "Replace it with the one from the backup",
       "credsSkip": "Skip: restore nothing for existing profiles",
       "credsConfirm": "I confirm that existing saved passwords may be overwritten"
+    },
+    "ssh": {
+      "button": "Import from ~/.ssh/config",
+      "title": "Import from SSH config",
+      "read": "Read ~/.ssh/config",
+      "other": "Other file…",
+      "select": "Servers from <kbd>~/.ssh/config</kbd> become saved connections, including ProxyJump. You will see a preview before anything is changed.",
+      "supported": "The file is only read, never changed, and no command in it is run. Private keys stay where they are; only their paths are saved."
     }
   },
   "update": {
@@ -1241,7 +1275,8 @@
       "toggleSplitOrientation": "Toggle split orientation",
       "focusNextPane": "Focus next terminal pane",
       "unsplit": "Close split view (keep sessions)",
-      "explainSelection": "Explain selected command"
+      "explainSelection": "Explain selected command",
+      "commandPalette": "Command palette"
     },
     "reason": {
       "zoom": "changes the web view zoom",
@@ -1455,6 +1490,11 @@
       "pathEmpty": "Enter a folder name or path.",
       "pathInvalid": "The folder path is invalid. Use names separated by /, without empty parts, “.” or “..”.",
       "tooDeep": "Folders can be nested at most {{max}} levels deep."
+    },
+    "jump": {
+      "loop": "The jump hosts form a loop.",
+      "tooMany": "At most {{max}} jump hosts can be chained.",
+      "missing": "The jump host of this connection no longer exists. Edit the connection and choose another one."
     }
   },
   "copy": {
@@ -1799,5 +1839,23 @@
   "clipboard": {
     "copied": "Copied {{host}}",
     "failed": "Could not copy to the clipboard."
+  },
+  "palette": {
+    "title": "Command palette",
+    "placeholder": "Find a server, a tab or a command",
+    "empty": "Nothing found",
+    "group": {
+      "tabs": "Open tabs",
+      "connections": "Connections",
+      "actions": "Commands"
+    },
+    "importSshConfig": "Import from ~/.ssh/config",
+    "backup": "Data & Backup"
+  },
+  "prod": {
+    "badge": "PROD",
+    "pasteTitle": "Paste into production?",
+    "pasteBody": "<strong>{{name}}</strong> is marked as production. The clipboard contains line breaks, so commands run as soon as they are pasted. Lines: {{lines}}.",
+    "paste": "Paste and run"
   }
 }

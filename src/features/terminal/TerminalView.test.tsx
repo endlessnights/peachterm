@@ -138,10 +138,16 @@ describe('SSH questions', () => {
         instructions: '',
         prompts: [{ text: 'Password', echo: false }],
         retry: true,
+        server: 'root@bastion.example.com:22',
+        jump: true,
       }),
     );
     const input = (await screen.findByLabelText('Password')) as HTMLInputElement;
     expect(input.type).toBe('password');
+    // which of the servers is asking, so one password is not typed into another
+    expect(screen.getByText('root@bastion.example.com:22').parentElement?.textContent).toMatch(
+      /^Jump host/,
+    );
     expect(screen.getByRole('alert').textContent).toContain('Try again');
     fireEvent.change(input, { target: { value: 'hunter2' } });
     fireEvent.click(screen.getByRole('button', { name: 'OK' }));
@@ -163,9 +169,14 @@ describe('SSH questions', () => {
         instructions: 'Enter the code',
         prompts: [{ text: 'Code', echo: true }],
         retry: false,
+        server: 'deploy@alpha.example.com:22',
+        jump: false,
       }),
     );
     expect(await screen.findByText('Enter the code')).toBeTruthy();
+    expect(screen.getByText('deploy@alpha.example.com:22').parentElement?.textContent).toMatch(
+      /^Server/,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(ssh.authAnswers).toEqual([{ promptId: 'p4', answers: null }]));
   });

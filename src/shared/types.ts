@@ -40,6 +40,10 @@ export interface Connection {
   sortOrder: number;
   /** Live resource monitor preference of this connection. */
   monitoring?: MonitorMode;
+  /** Reached through this saved connection (`ssh -J`); null = directly. */
+  jumpId?: Uuid | null;
+  /** Marked as production: framed in the UI, multi-line pastes ask first. */
+  production?: boolean;
   createdAt: number;
   updatedAt: number;
 }
@@ -57,6 +61,8 @@ export interface ConnectionInput {
   initialDirectory: string | null;
   folderId: Uuid | null;
   monitoring?: MonitorMode;
+  jumpId?: Uuid | null;
+  production?: boolean;
 }
 
 export interface Folder {
@@ -490,6 +496,10 @@ export type SshPrompt =
       instructions: string;
       prompts: AuthPromptLine[];
       retry: boolean;
+      /** `user@host:port` of the server that asks. */
+      server: string;
+      /** It is a jump host on the way, not the server itself. */
+      jump: boolean;
     };
 
 // ---- SFTP (Phase 2) --------------------------------------------------------
@@ -746,7 +756,7 @@ export interface ImportPreview {
   keyPathsPresent: number;
   keyPathsMissing: number;
   needsKey: number;
-  invalid: { kind: 'connection' | 'folder'; index: number; reason: string }[];
+  invalid: { kind: 'connection' | 'folder' | 'host'; index: number; reason: string }[];
   items: PreviewItem[];
   itemsTruncated: boolean;
   /** Present when the file carries server notes (counts only). */
@@ -888,4 +898,12 @@ export interface PermissionReport {
   chain: PermissionEntry[];
   access: { write: boolean; search: boolean } | null;
   unsupported: string[];
+}
+
+/** What copying a note to other connections did. */
+export interface NoteCopyResult {
+  copied: number;
+  /** Old notes of the same title that were detached (still stored). */
+  replaced: number;
+  already: number;
 }

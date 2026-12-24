@@ -368,6 +368,7 @@ pub fn run() {
             commands::connections::tree_delete,
             commands::portability::connections_export,
             commands::portability::connections_import_pick,
+            commands::portability::ssh_config_import_pick,
             commands::portability::connections_import_apply,
             commands::portability::backup_choose_destination,
             commands::portability::backup_create,
@@ -413,6 +414,7 @@ pub fn run() {
             commands::notes::note_select,
             commands::notes::note_reorder,
             commands::notes::note_attach,
+            commands::notes::note_copy,
             commands::notes::note_detach,
             commands::notes::note_delete,
             commands::notes::note_save_offline,
@@ -540,6 +542,8 @@ mod tests {
                 .connections
                 .save_connection(ConnectionInput {
                     monitoring: None,
+                    jump_id: None,
+                    production: false,
                     id: None,
                     name: "web-1".into(),
                     host: "example.com".into(),
@@ -710,6 +714,33 @@ mod tests {
 
     /// Every IPC command must refuse while locked, except this short, reviewed
     /// list. A new command that forgets the guard fails this test.
+    /// A command missing from `build.rs` or the permission file compiles and is
+    /// then refused at run time, which no other test would notice.
+    #[test]
+    fn every_registered_command_is_declared_and_permitted() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap();
+        let lib = read("src/lib.rs");
+        let handlers = lib
+            .split_once("generate_handler![")
+            .and_then(|(_, rest)| rest.split_once(']'))
+            .unwrap()
+            .0;
+        let (build, permissions) = (read("build.rs"), read("permissions/app-commands.toml"));
+        let mut checked = 0;
+        for name in handlers
+            .split(',')
+            .filter_map(|path| path.trim().rsplit("::").next())
+            .filter(|name| !name.is_empty())
+        {
+            assert!(build.contains(&format!("\"{name}\"")), "{name}: build.rs");
+            let allow = format!("\"allow-{}\"", name.replace('_', "-"));
+            assert!(permissions.contains(&allow), "{name}: app-commands.toml");
+            checked += 1;
+        }
+        assert!(checked > 100, "the handler list was not parsed");
+    }
+
     #[test]
     fn every_ipc_command_enforces_the_lock_except_the_allowlist() {
         const ALLOWED: &[&str] = &[

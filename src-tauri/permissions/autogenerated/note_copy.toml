@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-note-copy"
+description = "Enables the note_copy command without any pre-configured scope."
+commands.allow = ["note_copy"]
+
+[[permission]]
+identifier = "deny-note-copy"
+description = "Denies the note_copy command without any pre-configured scope."
+commands.deny = ["note_copy"]

@@ -7,11 +7,19 @@
 // keeps the draft, says so, and offers a retry: nothing the user typed is
 // discarded without their say.
 
+import { t } from '../../i18n';
 import { errorMessage } from '../../i18n/errors';
 import { create } from 'zustand';
 import { reportError } from '../../components/Toasts';
 import { ipc } from '../../shared/ipc';
-import type { DocFormat, NoteContent, NotesOverview, NoteSummary, Uuid } from '../../shared/types';
+import type {
+  DocFormat,
+  NoteContent,
+  NoteCopyResult,
+  NotesOverview,
+  NoteSummary,
+  Uuid,
+} from '../../shared/types';
 import { useActivity } from '../exit/activity';
 import { useLock } from '../lock/store';
 
@@ -50,6 +58,13 @@ interface NotesState {
   attachUrl: (connectionId: Uuid, url: string, title?: string) => Promise<Uuid | null>;
   attachFile: (connectionId: Uuid) => Promise<Uuid | null>;
   attachExisting: (connectionId: Uuid, noteId: Uuid) => Promise<void>;
+  /** Copy (or share) a note to other connections; what is being typed is saved first. */
+  copyTo: (
+    noteId: Uuid,
+    targets: Uuid[],
+    share: boolean,
+    replace: boolean,
+  ) => Promise<NoteCopyResult>;
   rename: (connectionId: Uuid, noteId: Uuid, title: string) => Promise<void>;
   detach: (connectionId: Uuid, noteId: Uuid) => Promise<void>;
   remove: (connectionId: Uuid, noteId: Uuid) => Promise<void>;
@@ -179,6 +194,15 @@ export const useNotes = create<NotesState>((set, get) => {
       await guarded(() => ipc.noteAttach(noteId, connectionId));
       await reload(connectionId);
       await get().select(connectionId, noteId);
+    },
+
+    copyTo: async (noteId, targets, share, replace) => {
+      // An unsaved draft would otherwise be missing from the copies.
+      if (!(await get().flush(noteId))) throw new Error(t('notes.copyTo.notSaved'));
+      const result = await ipc.noteCopy(noteId, targets, share, replace);
+      const known = Object.keys(get().overview);
+      await Promise.all([...known.map((id) => get().load(id)), get().refreshCounts()]);
+      return result;
     },
 
     rename: async (connectionId, noteId, title) => {

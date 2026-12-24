@@ -10,6 +10,8 @@ use crate::ssh::TerminalEvent;
 use crate::ssh::client::{Deps, Target};
 use crate::ssh::prompt::{Answer, HostKeyDecision};
 use crate::ssh::session::{self, SshSession, StartParams, decode};
+use crate::storage::connections::Connection;
+use crate::storage::settings::SshSettings;
 use serde::Serialize;
 use std::sync::Arc;
 use std::time::Duration;
@@ -31,6 +33,27 @@ fn session_of(state: &AppState, id: &str) -> AppResult<Arc<SshSession>> {
         .ok_or_else(|| AppError::NotFound("session".into()))
 }
 
+/// How to log in to one saved connection (without its jump hosts).
+fn target_of(connection: &Connection, ssh: &SshSettings) -> Target {
+    Target {
+        host: connection.host.clone(),
+        port: connection.port,
+        username: if connection.username.is_empty() {
+            ssh.default_username.clone()
+        } else {
+            connection.username.clone()
+        },
+        auth: connection.auth,
+        key_path: connection.key_path.clone(),
+        connect_timeout: Duration::from_secs(u64::from(connection.timeout_secs.max(1))),
+        keepalive: (ssh.keepalive_secs > 0)
+            .then(|| Duration::from_secs(u64::from(ssh.keepalive_secs))),
+        secret_account: (connection.save_password && connection.has_stored_secret)
+            .then(|| connection_account(&connection.id)),
+        jumps: Vec::new(),
+    }
+}
+
 /// Start a new SSH session for a saved connection. Every call creates a new
 /// backend session (new id, `RemoteWritePolicy::AlwaysAsk`), also when it is a
 /// reconnect of an existing tab.
@@ -46,26 +69,15 @@ pub async fn ssh_open(
     state.lock.guard()?;
     let connection = state.connections.get(connection_id)?;
     let settings = state.settings.get()?;
+    // Resolved before anything is opened: a broken route is an error, never a
+    // direct connection.
+    let jumps = state.connections.load()?.jump_chain(&connection)?;
     let id = state.sessions.open(connection_id)?;
     if let Some(n) = attempt.filter(|n| *n > 0) {
         tracing::info!(event = "ssh.reconnect_attempt", session_id = %id, attempt = u64::from(n));
     }
-    let keepalive = settings.ssh.keepalive_secs;
-    let target = Target {
-        host: connection.host.clone(),
-        port: connection.port,
-        username: if connection.username.is_empty() {
-            settings.ssh.default_username
-        } else {
-            connection.username.clone()
-        },
-        auth: connection.auth,
-        key_path: connection.key_path.clone(),
-        connect_timeout: Duration::from_secs(u64::from(connection.timeout_secs.max(1))),
-        keepalive: (keepalive > 0).then(|| Duration::from_secs(u64::from(keepalive))),
-        secret_account: (connection.save_password && connection.has_stored_secret)
-            .then(|| connection_account(&connection_id)),
-    };
+    let mut target = target_of(&connection, &settings.ssh);
+    target.jumps = jumps.iter().map(|j| target_of(j, &settings.ssh)).collect();
     let deps = Deps {
         known_hosts: state.known_hosts.clone(),
         credentials: state.credentials.clone(),

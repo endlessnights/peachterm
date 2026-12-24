@@ -136,6 +136,43 @@ pub async fn connections_import_pick(
     .await
 }
 
+/// Read `~/.ssh/config` into the import preview (nothing is changed yet). With
+/// `choose`, or when there is no such file, the native dialog asks for one.
+#[tauri::command]
+pub async fn ssh_config_import_pick(
+    app: AppHandle,
+    state: AppStateRef<'_>,
+    choose: bool,
+) -> AppResult<Option<ImportPreview>> {
+    state.lock.guard()?;
+    let shared = Arc::clone(&state);
+    super::blocking(move || {
+        let home = dirs::home_dir()
+            .ok_or_else(|| AppError::Validation("The home folder was not found.".into()))?;
+        let default = home.join(".ssh").join("config");
+        let path = if !choose && default.is_file() {
+            default
+        } else {
+            let file = app
+                .dialog()
+                .file()
+                .set_title("SSH config")
+                .set_directory(home.join(".ssh"))
+                .blocking_pick_file();
+            let Some(path) = picked(file)? else {
+                return Ok(None);
+            };
+            path
+        };
+        with_stores(&shared, |service, stores| {
+            service.stage_ssh_config(stores, &path, &home)
+        })
+        .inspect_err(log_failure)
+        .map(Some)
+    })
+    .await
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ImportOptions {

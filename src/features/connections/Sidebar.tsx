@@ -34,6 +34,7 @@ import { useTabs, type TabStatus } from '../sessions/store';
 import { copyHost } from './copyHost';
 import { planDrop, zoneFor, type DropPlan } from './dropTarget';
 import { inDisplayOrder, rangeKeys, siblingKeys, stepKey, toggleKey } from './selection';
+import { SidebarToggle } from './SidebarToggle';
 import { SidebarRow, type DropMark } from './SidebarRow';
 import { useConnections } from './store';
 import { buildTree, flattenRows, type Row } from './tree';
@@ -509,6 +510,7 @@ export function Sidebar({ width }: { width: number }) {
   return (
     <aside className="sidebar" style={{ width }} aria-label={t('conn.sidebarAria')}>
       <div className="sidebar-header">
+        <SidebarToggle />
         <span className="sidebar-title">{t('conn.title')}</span>
         <button
           className="icon-btn"

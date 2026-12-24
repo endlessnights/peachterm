@@ -96,6 +96,11 @@ pub struct ExportConnection {
     /// Present only when the user explicitly opted in.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub key_path: Option<String>,
+    /// Public id of the connection used as jump host.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub jump: Option<Uuid>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub production: bool,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -112,12 +117,27 @@ pub fn build_export(
     include_key_paths: bool,
     exported_at: String,
 ) -> (ExportDoc, ExportStats) {
-    let included: HashSet<Uuid> = tree
+    let mut included: HashSet<Uuid> = tree
         .connections
         .iter()
         .map(|c| c.id)
         .filter(|id| selected.is_none_or(|s| s.contains(id)))
         .collect();
+    // A selected profile is useless without the jump hosts in front of it.
+    let mut open: Vec<Uuid> = included.iter().copied().collect();
+    while let Some(id) = open.pop() {
+        let jump = tree
+            .connections
+            .iter()
+            .find(|c| c.id == id)
+            .and_then(|c| c.jump_id)
+            .filter(|j| tree.connections.iter().any(|c| c.id == *j));
+        if let Some(jump) = jump
+            && included.insert(jump)
+        {
+            open.push(jump);
+        }
+    }
     // Folders: all of them, or only the ancestors of what is exported.
     let mut folder_ids: HashSet<Uuid> = HashSet::new();
     if selected.is_none() {
@@ -195,6 +215,8 @@ pub fn build_export(
                         timeout_secs: c.timeout_secs,
                         initial_directory: c.initial_directory.clone(),
                         key_path: self.include_key_paths.then(|| c.key_path.clone()).flatten(),
+                        jump: c.jump_id.map(public_id),
+                        production: c.production,
                     });
                     order += 1;
                 }
@@ -282,6 +304,10 @@ pub struct IncomingConnection {
     pub order: i64,
     pub created_at: Option<u64>,
     pub updated_at: Option<u64>,
+    /// Reference to another connection of the same source (its `stable_hint`
+    /// or `id_hint`).
+    pub jump: Option<Uuid>,
+    pub production: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -293,7 +319,7 @@ pub struct IncomingSet {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct InvalidEntry {
-    /// `"connection"` or `"folder"`.
+    /// `"connection"`, `"folder"` or `"host"` (an entry of an SSH config).
     pub kind: &'static str,
     /// Position in the file (0-based).
     pub index: usize,
@@ -705,6 +731,8 @@ fn parse_connections(list: &[Value], backup: bool, parsed: &mut Parsed) {
                 "keyPath",
                 "createdAt",
                 "updatedAt",
+                "jump",
+                "production",
             ],
             "connections.",
             &mut parsed.unsupported_fields,
@@ -790,6 +818,10 @@ fn parse_connections(list: &[Value], backup: bool, parsed: &mut Parsed) {
                     order: get_int(obj, "order")?.unwrap_or(index as i64),
                     created_at: timestamp("createdAt")?,
                     updated_at: timestamp("updatedAt")?,
+                    jump: get_str(obj, "jump")?
+                        .map(|s| Uuid::parse_str(s).map_err(|_| "invalid jump host".to_owned()))
+                        .transpose()?,
+                    production: get_bool(obj, "production", false)?,
                 },
                 relocated,
             ))
@@ -878,6 +910,12 @@ pub enum KeyPathState {
     Unchecked,
 }
 
+/// A plain absolute path on this machine: safe to look at. See [`key_path_state`].
+pub fn is_local_path(path: &str) -> bool {
+    let network = path.starts_with("\\\\") || path.starts_with("//");
+    !network && !path.contains('\0') && Path::new(path).is_absolute()
+}
+
 /// Whether a key path from a file exists on this machine.
 ///
 /// SECURITY: a path from an untrusted file is only `stat`ed when it is a
@@ -888,12 +926,10 @@ pub fn key_path_state(path: Option<&str>) -> KeyPathState {
     let Some(path) = path else {
         return KeyPathState::None;
     };
-    let network = path.starts_with("\\\\") || path.starts_with("//");
-    let p = Path::new(path);
-    if network || path.contains('\0') || !p.is_absolute() {
+    if !is_local_path(path) {
         return KeyPathState::Unchecked;
     }
-    if p.is_file() {
+    if Path::new(path).is_file() {
         KeyPathState::Present
     } else {
         KeyPathState::Missing
@@ -957,6 +993,65 @@ fn copy_name(name: &str) -> String {
     let mut out: String = name.chars().take(keep).collect();
     out.push_str(SUFFIX);
     out
+}
+
+/// Point the created profiles at their jump hosts, whose local ids are known only
+/// now. A reference that matches nothing is kept as it is: connecting then fails
+/// with a clear message instead of quietly going around the jump host.
+fn link_jump_hosts(
+    base: &ConnectionTree,
+    set: &IncomingSet,
+    outcomes: &[Outcome],
+    tree: &mut ConnectionTree,
+) -> AppResult<()> {
+    let resolve = |wanted: Uuid| -> Uuid {
+        set.connections
+            .iter()
+            .zip(outcomes)
+            .find(|(c, _)| c.stable_hint == Some(wanted) || c.id_hint == Some(wanted))
+            .and_then(|(_, o)| match o {
+                Outcome::Created(id)
+                | Outcome::Copied(id)
+                | Outcome::Updated(id)
+                | Outcome::SkippedDuplicate(id)
+                | Outcome::SkippedChanged(id) => Some(*id),
+                Outcome::NotSelected => None,
+            })
+            .or_else(|| {
+                base.connections
+                    .iter()
+                    .find(|e| e.id == wanted || public_id(e.id) == wanted)
+                    .map(|e| e.id)
+            })
+            .unwrap_or(wanted)
+    };
+    let mut linked = Vec::new();
+    for (incoming, outcome) in set.connections.iter().zip(outcomes) {
+        // Updating an existing profile never changes its route.
+        let (Outcome::Created(id) | Outcome::Copied(id)) = outcome else {
+            continue;
+        };
+        if let Some(wanted) = incoming.jump
+            && let Some(c) = tree.connections.iter_mut().find(|c| c.id == *id)
+        {
+            c.jump_id = Some(resolve(wanted));
+            linked.push(*id);
+        }
+    }
+    for id in linked {
+        let Some(c) = tree.connections.iter().find(|c| c.id == id) else {
+            continue;
+        };
+        match tree.jump_chain(c) {
+            Ok(_)
+            | Err(AppError::Keyed {
+                key: "jump.missing",
+                ..
+            }) => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(())
 }
 
 /// Pure: returns a new tree, never mutates `base`.
@@ -1161,6 +1256,8 @@ pub fn merge(base: &ConnectionTree, req: &MergeRequest<'_>) -> AppResult<MergeRe
                     folder_id,
                     sort_order,
                     monitoring: Default::default(),
+                    jump_id: None,
+                    production: c.production,
                     created_at: c.created_at.unwrap_or(req.now),
                     updated_at: c.updated_at.unwrap_or(req.now),
                 });
@@ -1188,6 +1285,7 @@ pub fn merge(base: &ConnectionTree, req: &MergeRequest<'_>) -> AppResult<MergeRe
             }
         }
     }
+    link_jump_hosts(base, set, &outcomes, &mut tree)?;
     if !tree
         .too_deep_folders()
         .iter()

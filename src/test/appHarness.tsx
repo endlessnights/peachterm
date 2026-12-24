@@ -32,6 +32,8 @@ export const conn = (id: string, name: string, extra: Partial<Connection> = {}):
   createdAt: 0,
   sortOrder: 0,
   monitoring: 'inherit',
+  jumpId: null,
+  production: false,
   updatedAt: 0,
   ...extra,
 });

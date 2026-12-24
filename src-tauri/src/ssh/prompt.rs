@@ -67,7 +67,19 @@ pub enum PromptEvent {
         prompts: Vec<AuthPromptLine>,
         /// Previous attempt failed.
         retry: bool,
+        /// `user@host:port` of the server that asks, so an answer meant for one
+        /// hop is not typed into another.
+        server: String,
+        /// The question comes from a jump host, not from the final server.
+        jump: bool,
     },
+}
+
+/// Who is asking (shown in credential prompts).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Asker {
+    pub server: String,
+    pub jump: bool,
 }
 
 pub enum Answer {
@@ -155,9 +167,11 @@ impl Prompts {
     }
 
     /// `None` = cancelled by the user.
+    #[allow(clippy::too_many_arguments)]
     pub async fn ask_secrets(
         &self,
         session: Uuid,
+        asker: &Asker,
         method: &'static str,
         name: &str,
         instructions: &str,
@@ -173,6 +187,8 @@ impl Prompts {
                 instructions: instructions.to_owned(),
                 prompts,
                 retry,
+                server: asker.server.clone(),
+                jump: asker.jump,
             },
             session,
         );
@@ -260,6 +276,7 @@ mod tests {
         let asker = tokio::spawn(async move {
             p2.ask_secrets(
                 s,
+                &Asker::default(),
                 "password",
                 "",
                 "",

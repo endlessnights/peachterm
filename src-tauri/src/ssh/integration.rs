@@ -116,6 +116,7 @@ pub fn target(port: u16, user: &str, auth: AuthMethod) -> Target {
         connect_timeout: Duration::from_secs(10),
         keepalive: None,
         secret_account: None,
+        jumps: Vec::new(),
     }
 }
 
@@ -971,4 +972,151 @@ async fn only_a_successful_login_counts_as_a_recent_connection() {
         .await;
     assert_eq!(*env_ok.authenticated.lock().unwrap(), [s.session.id]);
     s.session.close().await;
+}
+
+// ---- jump hosts (`ssh -J`) -------------------------------------------------
+
+/// Answers with the password that belongs to the server asking.
+fn per_server(passwords: Vec<(u16, &'static str)>) -> Policy {
+    Arc::new(move |e| match e {
+        PromptEvent::HostKey { .. } => Answer::HostKey(HostKeyDecision::TrustAndSave),
+        PromptEvent::Auth { server, .. } => {
+            let pw = passwords
+                .iter()
+                .find(|(port, _)| server.ends_with(&format!(":{port}")))
+                .map_or("wrong", |(_, pw)| *pw);
+            secrets(&[pw])
+        }
+    })
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_session_through_two_jump_hosts_checks_and_authenticates_every_server() {
+    let outer = TestServer::start(password_server("root", "outer-pw")).await;
+    let inner = TestServer::start(password_server("hop", "inner-pw")).await;
+    let server = TestServer::start(password_server("debian", "target-pw")).await;
+    let env = env(per_server(vec![
+        (outer.port, "outer-pw"),
+        (inner.port, "inner-pw"),
+        (server.port, "target-pw"),
+    ]));
+    let mut t = target(server.port, "debian", AuthMethod::Password);
+    t.jumps = vec![
+        target(outer.port, "root", AuthMethod::Password),
+        target(inner.port, "hop", AuthMethod::Password),
+    ];
+    let s = start_session(&env, t, None);
+    s.sink
+        .wait_until("banner", |k| k.text().contains("ready"))
+        .await;
+
+    // Each hop relays exactly once; the shell runs on the target only.
+    for (srv, forwards, shells) in [(&outer, 1, 0), (&inner, 1, 0), (&server, 0, 1)] {
+        assert_eq!(srv.rec.forward_requests.load(Ordering::SeqCst), forwards);
+        assert_eq!(srv.rec.shells.load(Ordering::SeqCst), shells);
+    }
+    // Three host keys were confirmed and the prompts named the right server.
+    assert_eq!(env.host_key_prompts(), 3);
+    let asked: Vec<(String, bool)> = env
+        .events
+        .lock()
+        .unwrap()
+        .iter()
+        .filter_map(|e| match e {
+            PromptEvent::Auth { server, jump, .. } => Some((server.clone(), *jump)),
+            PromptEvent::HostKey { .. } => None,
+        })
+        .collect();
+    assert_eq!(
+        asked,
+        [
+            (format!("root@127.0.0.1:{}", outer.port), true),
+            (format!("hop@127.0.0.1:{}", inner.port), true),
+            (format!("debian@127.0.0.1:{}", server.port), false),
+        ]
+    );
+    // Input goes all the way through, and closing ends everything.
+    assert!(s.session.write(b"through the tunnel".to_vec()).await);
+    let started = tokio::time::Instant::now();
+    while !String::from_utf8_lossy(&server.rec.input.lock().unwrap()).contains("through the tunnel")
+    {
+        assert!(started.elapsed() < Duration::from_secs(10));
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    s.session.close().await;
+    s.sink
+        .wait_until("closed", |k| k.closed_reason().is_some())
+        .await;
+}
+
+async fn fail_through(jump: &TestServer, jump_user: &str, port: u16, env: &Env) -> SshError {
+    let mut t = target(port, "debian", AuthMethod::Password);
+    t.jumps = vec![target(jump.port, jump_user, AuthMethod::Password)];
+    connect(&t, &env.deps()).await.err().unwrap()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn failures_say_whether_the_jump_host_or_the_server_refused() {
+    let jump = TestServer::start(password_server("root", "pw")).await;
+    let server = TestServer::start(password_server("debian", "other")).await;
+    let env = env(trust_and_password("pw"));
+
+    // wrong login on the jump host: the target is never contacted
+    assert_eq!(
+        fail_through(&jump, "nobody", server.port, &env).await,
+        SshError::JumpAuthFailed
+    );
+    assert_eq!(server.rec.connections.load(Ordering::SeqCst), 0);
+    // jump host fine, target refuses the password
+    assert_eq!(
+        fail_through(&jump, "root", server.port, &env).await,
+        SshError::AuthFailed
+    );
+    // jump host fine, nothing listens behind it
+    let gone = {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        l.local_addr().unwrap().port()
+    };
+    assert_eq!(
+        fail_through(&jump, "root", gone, &env).await,
+        SshError::JumpForwardFailed
+    );
+    // jump host forbids forwarding (`AllowTcpForwarding no`): no direct fallback
+    let strict = TestServer::start(Opts {
+        forwarding: super::testserver::Forwarding::Deny,
+        ..password_server("root", "pw")
+    })
+    .await;
+    let before = server.rec.connections.load(Ordering::SeqCst);
+    assert_eq!(
+        fail_through(&strict, "root", server.port, &env).await,
+        SshError::JumpForwardFailed
+    );
+    assert_eq!(server.rec.connections.load(Ordering::SeqCst), before);
+    // jump host is down
+    let mut t = target(server.port, "debian", AuthMethod::Password);
+    t.jumps = vec![target(gone, "root", AuthMethod::Password)];
+    assert_eq!(
+        connect(&t, &env.deps()).await.err().unwrap(),
+        SshError::JumpConnectFailed
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_rejected_target_key_behind_a_jump_host_stops_before_its_password() {
+    let jump = TestServer::start(password_server("root", "pw")).await;
+    let server = TestServer::start(password_server("debian", "pw")).await;
+    let target_port = server.port;
+    let env = env(Arc::new(move |e| match e {
+        PromptEvent::HostKey { port, .. } if *port == target_port => {
+            Answer::HostKey(HostKeyDecision::Reject)
+        }
+        PromptEvent::HostKey { .. } => Answer::HostKey(HostKeyDecision::TrustOnce),
+        PromptEvent::Auth { .. } => secrets(&["pw"]),
+    }));
+    assert_eq!(
+        fail_through(&jump, "root", server.port, &env).await,
+        SshError::HostKeyRejected
+    );
+    assert_eq!(server.rec.auth_attempts.load(Ordering::SeqCst), 0);
 }

@@ -74,17 +74,18 @@ No command takes a file path: Rust opens the native dialogs. Every command
 enforces the Application Lock; staged state is wiped when the lock engages.
 Secrets travel renderer → Rust only (the backup passphrase) and never back.
 
-| Command                     | Args                                        | Returns                                                 | Status |
-| --------------------------- | ------------------------------------------- | ------------------------------------------------------- | ------ |
-| `connections_export`        | `ids \| null`, `includeKeyPaths`            | `{ savedTo \| null, connections, folders, keyPaths }`   | ✅     |
-| `connections_import_pick`   | –                                           | `ImportPreview \| null` (staged in Rust behind a token) | ✅     |
-| `connections_import_apply`  | `token`, `{ duplicates, update[] }`         | `RestoreResult`                                         | ✅     |
-| `backup_choose_destination` | –                                           | `{ token, path } \| null`                               | ✅     |
-| `backup_create`             | `token`, `options`, `passphrase`, `confirm` | `BackupSummary` (counts, skipped credentials, verified) | ✅     |
-| `restore_pick`              | –                                           | `{ token, fileName, sizeBytes, formatVersion } \| null` | ✅     |
-| `restore_unlock`            | `token`, `passphrase`                       | `RestorePreview` — redacted, no credential values       | ✅     |
-| `restore_apply`             | `token`, `RestoreOptions`                   | `RestoreResult` (counts only)                           | ✅     |
-| `portability_cancel`        | `token`                                     | `()` — discards the staged operation                    | ✅     |
+| Command                     | Args                                        | Returns                                                   | Status |
+| --------------------------- | ------------------------------------------- | --------------------------------------------------------- | ------ |
+| `connections_export`        | `ids \| null`, `includeKeyPaths`            | `{ savedTo \| null, connections, folders, keyPaths }`     | ✅     |
+| `connections_import_pick`   | –                                           | `ImportPreview \| null` (staged in Rust behind a token)   | ✅     |
+| `ssh_config_import_pick`    | `choose`                                    | `ImportPreview \| null`; `~/.ssh/config` or a chosen file | ✅     |
+| `connections_import_apply`  | `token`, `{ duplicates, update[] }`         | `RestoreResult`                                           | ✅     |
+| `backup_choose_destination` | –                                           | `{ token, path } \| null`                                 | ✅     |
+| `backup_create`             | `token`, `options`, `passphrase`, `confirm` | `BackupSummary` (counts, skipped credentials, verified)   | ✅     |
+| `restore_pick`              | –                                           | `{ token, fileName, sizeBytes, formatVersion } \| null`   | ✅     |
+| `restore_unlock`            | `token`, `passphrase`                       | `RestorePreview` — redacted, no credential values         | ✅     |
+| `restore_apply`             | `token`, `RestoreOptions`                   | `RestoreResult` (counts only)                             | ✅     |
+| `portability_cancel`        | `token`                                     | `()` — discards the staged operation                      | ✅     |
 
 ### Server notes in portability
 
@@ -109,21 +110,22 @@ See [notes.md](notes.md). Every command refuses while locked. The renderer never
 from the native dialog opened in Rust, web addresses are validated and fetched in Rust. List commands return summaries
 (no content); content only comes from `note_read`.
 
-| Command                                                       | Args                                          | Returns                                                                        |
-| ------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------ |
-| `notes_counts`                                                | –                                             | `{ connectionId: number }` (drives the tree indicator)                         |
-| `notes_list`                                                  | `connectionId`                                | `{ notes: NoteSummary[], lastSelected }`                                       |
-| `notes_all`                                                   | –                                             | every note (also unattached), to attach an existing one                        |
-| `note_create`                                                 | `connectionId`, `title`, `format`, `content?` | note id (Markdown or text)                                                     |
-| `note_attach_url`                                             | `connectionId`, `url`, `title?`               | note id; validated, GitHub file pages resolved, nothing fetched                |
-| `note_attach_file` / `note_relocate`                          | `connectionId` / `noteId`                     | note id / bool; native file dialog in Rust (`null`/`false` = cancelled)        |
-| `note_read`                                                   | `noteId`                                      | `NoteContent { status, text, problem, fromOffline, … }`; fetches web documents |
-| `note_write`                                                  | `noteId`, `content`                           | `()`; internal notes only, atomic                                              |
-| `note_rename`, `note_set_zoom`, `note_select`, `note_reorder` | …                                             | `()` / clamped zoom                                                            |
-| `note_attach`, `note_detach`, `note_delete`                   | `noteId` (+ `connectionId`)                   | `()`; detach = this connection only, delete = everywhere                       |
-| `note_save_offline`, `note_remove_offline`                    | `noteId`                                      | `OfflineMeta` / `()`                                                           |
-| `note_open_external`                                          | `noteId`                                      | opens the linked file / original URL in the default application                |
-| `note_open_link`                                              | `url`                                         | opens an `http(s)` link from a document in the system browser                  |
+| Command                                                       | Args                                            | Returns                                                                        |
+| ------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------ |
+| `notes_counts`                                                | –                                               | `{ connectionId: number }` (drives the tree indicator)                         |
+| `notes_list`                                                  | `connectionId`                                  | `{ notes: NoteSummary[], lastSelected }`                                       |
+| `notes_all`                                                   | –                                               | every note (also unattached), to attach an existing one                        |
+| `note_create`                                                 | `connectionId`, `title`, `format`, `content?`   | note id (Markdown or text)                                                     |
+| `note_attach_url`                                             | `connectionId`, `url`, `title?`                 | note id; validated, GitHub file pages resolved, nothing fetched                |
+| `note_attach_file` / `note_relocate`                          | `connectionId` / `noteId`                       | note id / bool; native file dialog in Rust (`null`/`false` = cancelled)        |
+| `note_read`                                                   | `noteId`                                        | `NoteContent { status, text, problem, fromOffline, … }`; fetches web documents |
+| `note_write`                                                  | `noteId`, `content`                             | `()`; internal notes only, atomic                                              |
+| `note_rename`, `note_set_zoom`, `note_select`, `note_reorder` | …                                               | `()` / clamped zoom                                                            |
+| `note_attach`, `note_detach`, `note_delete`                   | `noteId` (+ `connectionId`)                     | `()`; detach = this connection only, delete = everywhere                       |
+| `note_copy`                                                   | `noteId`, `connectionIds[]`, `share`, `replace` | `{ copied, replaced, already }`; `replace` detaches, never deletes             |
+| `note_save_offline`, `note_remove_offline`                    | `noteId`                                        | `OfflineMeta` / `()`                                                           |
+| `note_open_external`                                          | `noteId`                                        | opens the linked file / original URL in the default application                |
+| `note_open_link`                                              | `url`                                           | opens an `http(s)` link from a document in the system browser                  |
 
 ## Credentials (`security::credentials`)
 

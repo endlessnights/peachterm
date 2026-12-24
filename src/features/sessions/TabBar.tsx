@@ -21,6 +21,7 @@ import {
 import { notify } from '../../components/Toasts';
 import { showNotesOfTab } from '../notes/open';
 import { copyHost } from '../connections/copyHost';
+import { SidebarToggle } from '../connections/SidebarToggle';
 import { useConnections } from '../connections/store';
 import { useShortcutLabel } from '../settings/shortcutState';
 import { shownTabs } from './layout';
@@ -282,27 +283,16 @@ export function TabBar() {
     );
     setMenu({ x, y, entries });
   };
-  const sidebarLabel = useShortcutLabel('toggleSidebar');
   const sidebarVisible = useSettings((s) => s.settings.ui.sidebarVisible);
-  const setUi = useSettings((s) => s.setUi);
-  const persistUi = useSettings((s) => s.persistUi);
 
   return (
     <div className="tabbar">
-      <div className="tabbar-toggle">
-        <button
-          className="icon-btn"
-          aria-pressed={sidebarVisible}
-          aria-label={t('tabs.toggleSidebar')}
-          title={t('tabs.toggleSidebarKey', { key: sidebarLabel })}
-          onClick={() => {
-            setUi({ sidebarVisible: !sidebarVisible });
-            void persistUi();
-          }}
-        >
-          <Icon name="sidebar" />
-        </button>
-      </div>
+      {/* While the sidebar is open its own header holds the same button. */}
+      {!sidebarVisible && (
+        <div className="tabbar-toggle">
+          <SidebarToggle />
+        </div>
+      )}
       <div className="tabs-wrap">
         <SortableContext items={tabs.map((t) => t.id)} strategy={horizontalListSortingStrategy}>
           <div ref={stripRef} className="tabs" role="tablist" aria-label={t('tabs.sessions')}>
@@ -368,6 +358,10 @@ function SortableTab({
 }) {
   const { t } = useTranslation();
   const closeLabel = useShortcutLabel('closeTab');
+  const production = useConnections(
+    (s) =>
+      tab.kind === 'ssh' && !!s.tree.connections.find((c) => c.id === tab.connectionId)?.production,
+  );
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: tab.id,
     disabled: editing, // no accidental tab drags while typing
@@ -383,7 +377,8 @@ function SortableTab({
       aria-selected={active}
       data-dragging={isDragging || undefined}
       data-pane={shown ? '' : undefined}
-      title={`${tab.subtitle}${tab.customTitle ? ` (${tab.defaultTitle})` : ''}`}
+      data-production={production || undefined}
+      title={`${production ? `${t('prod.badge')} · ` : ''}${tab.subtitle}${tab.customTitle ? ` (${tab.defaultTitle})` : ''}`}
       onContextMenu={(e) => {
         e.preventDefault();
         onMenu(tab, e.clientX, e.clientY);

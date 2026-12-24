@@ -27,6 +27,8 @@ import { useLock } from '../lock/store';
 import { useEditor } from '../editor/store';
 import { useRecent } from '../sessions/recentStore';
 import { usePrompts } from '../ssh/promptStore';
+import { useConnections } from '../connections/store';
+import { guardedPaste, isProduction, runsAtOnce } from './pasteGuard';
 import { useTabs, type Tab, type TabStatus } from '../sessions/store';
 import { ContextMenu, type MenuEntry } from '../../components/ContextMenu';
 import { useDialogs } from '../../app/dialogs';
@@ -46,6 +48,9 @@ const REASON_TOKENS = [
   'key_unreadable',
   'agent_unavailable',
   'protocol_error',
+  'jump_connect_failed',
+  'jump_auth_failed',
+  'jump_forward_failed',
 ] as const;
 
 const reasonText = (token: string): string =>
@@ -293,10 +298,23 @@ export function TerminalView({ tab, active }: Props) {
       if (text) void navigator.clipboard?.writeText(text).catch(() => undefined);
       return text.length > 0;
     };
+    const pasteText = (text: string) => {
+      const title = useTabs.getState().tabs.find((x) => x.id === tabId)?.title ?? '';
+      guardedPaste(connectionId, title, text, (value) => termRef.current?.paste(value));
+    };
+    // The web view's own paste (Cmd+V, middle click) goes through the same check.
+    const onNativePaste = (e: ClipboardEvent) => {
+      const text = e.clipboardData?.getData('text/plain') ?? '';
+      if (!runsAtOnce(text) || !isProduction(connectionId)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      pasteText(text);
+    };
+    host.addEventListener('paste', onNativePaste, true);
     const paste = () => {
       void navigator.clipboard
         ?.readText()
-        .then((text) => text && term.paste(text))
+        .then((text) => text && pasteText(text))
         .catch(() => undefined);
     };
     term.attachCustomKeyEventHandler((e) => {
@@ -436,6 +454,7 @@ export function TerminalView({ tab, active }: Props) {
       cancelAnimationFrame(frame);
       observer.disconnect();
       themeObserver.disconnect();
+      host.removeEventListener('paste', onNativePaste, true);
       host.removeEventListener('contextmenu', onContext);
       host.removeEventListener('mousedown', onDown, true);
       document.removeEventListener('mouseup', onUp, true);
@@ -521,12 +540,21 @@ export function TerminalView({ tab, active }: Props) {
     else searchRef.current?.findNext(text, options);
   };
 
+  const production = useConnections(
+    (s) => isSsh && !!s.tree.connections.find((c) => c.id === connectionId)?.production,
+  );
   const ended = tab.status === 'disconnected' || tab.status === 'failed';
   const waiting = tab.restored && tab.status === 'idle';
 
   return (
-    <div className="terminal-view" data-terminal data-status={tab.status}>
+    <div
+      className="terminal-view"
+      data-terminal
+      data-status={tab.status}
+      data-production={production || undefined}
+    >
       <div className="terminal-host" ref={hostRef} />
+      {production && <span className="prod-badge prod-corner">{t('prod.badge')}</span>}
       {searching && (
         <div className="terminal-search" role="search">
           <input

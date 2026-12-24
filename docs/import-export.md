@@ -156,6 +156,23 @@ connections changed since the preview was built. If it fails, memory and disk
 are unchanged and the staged import can be retried. A credentials-free import
 does not read, write or delete any credential.
 
+## Import from `~/.ssh/config`
+
+**Data & Backup → Import from ~/.ssh/config** (also in the command palette) feeds an
+OpenSSH client configuration into the same preview, duplicate handling and atomic
+commit. The file is only read.
+
+- Every literal `Host` name becomes a connection in the folder "SSH config".
+  Patterns (`Host *`) supply defaults; the first value wins, as in OpenSSH.
+- Used: `HostName`, `User`, `Port`, `IdentityFile` (path only; keys are not read),
+  `ConnectTimeout`, `PreferredAuthentications`, `PubkeyAuthentication`, `Include`,
+  `ProxyJump`. Jump hosts that are not in the file become connections of their own.
+- `ProxyCommand` is never run. `ssh -W %h:%p host` is read as a jump host; a server
+  with any other command is left out and reported, not imported as direct.
+- `Match` blocks other than `Match all` are ignored and reported, as are port
+  forwards and agent forwarding. Hosts with `User git` are left out.
+- Network paths in `Include` are refused.
+
 ## Security properties
 
 - All privileged work (dialogs, file I/O, validation, merging) is in Rust.

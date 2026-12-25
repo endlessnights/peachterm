@@ -5,6 +5,8 @@ import { errorMessage } from '../../i18n/errors';
 import { memo, useEffect, useRef, useState } from 'react';
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { Icon } from '../../components/Icon';
+import type { ItemColor } from '../../shared/types';
+import { useSettings } from '../settings/store';
 import { useNotes } from '../notes/store';
 import type { TabStatus } from '../sessions/store';
 import type { Zone } from './dropTarget';
@@ -22,6 +24,8 @@ interface RowProps {
   selected: boolean;
   /** Folder: number of connections inside. */
   count: number;
+  /** Own colour or the one inherited from a folder. */
+  color?: ItemColor;
   status?: TabStatus;
   renaming: boolean;
   dragDisabled: boolean;
@@ -37,6 +41,7 @@ interface RowProps {
 
 export const SidebarRow = memo(function SidebarRow(props: RowProps) {
   const { t } = useTranslation();
+  const showProduction = useSettings((s) => s.settings.general.showProductionBadge);
   const { row, active, selected, count, status, renaming, drop, focusable } = props;
   // a quiet document mark, only for connections that have notes
   const notes = useNotes((s) =>
@@ -87,6 +92,7 @@ export const SidebarRow = memo(function SidebarRow(props: RowProps) {
       onDoubleClick={() => props.onDoubleClick(row)}
       onContextMenu={(e) => props.onContextMenu(row, e)}
     >
+      {props.color && <span className="row-color" data-color={props.color} />}
       {isFolder && (
         <span
           className="chevron"
@@ -111,7 +117,7 @@ export const SidebarRow = memo(function SidebarRow(props: RowProps) {
       ) : (
         <span className="row-label">{label}</span>
       )}
-      {!renaming && node.kind === 'connection' && node.connection.production && (
+      {!renaming && node.kind === 'connection' && node.connection.production && showProduction && (
         <span className="prod-badge">{t('prod.badge')}</span>
       )}
       {!renaming && hostMeta && <span className="row-meta">{hostMeta}</span>}

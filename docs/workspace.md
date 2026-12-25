@@ -31,6 +31,13 @@ Closing several tabs shows **one** confirmation that states how many sessions
 will be disconnected. A single connected tab asks only if "confirm before
 closing" is on; ended or idle tabs close without a question.
 
+## Activity marks
+
+A tab that is not on screen shows a dot after new output and a bell after a
+terminal bell (which outranks the dot). Showing the tab clears the mark. Output
+within half a second of leaving a tab is ignored: it is usually an echo or a
+redraw. Marks live in memory only and there is no sound or system notification.
+
 ## Split view
 
 At most two panes (no nesting). _Vertical_ = side by side, _horizontal_ =

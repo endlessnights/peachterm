@@ -82,6 +82,9 @@ pub struct GeneralSettings {
     /// Show the split-creating and pane-placing commands in the tab context menu
     /// ("Remove from split" is always there). Off by default.
     pub show_split_actions: bool,
+    /// Show the PROD label in the connection list too (tabs and terminals of
+    /// production servers are always marked). Off by default.
+    pub show_production_badge: bool,
     /// Look for a new version now and then. Never installs anything by itself.
     pub check_updates: bool,
 }
@@ -96,6 +99,7 @@ impl Default for GeneralSettings {
             recent_sessions_limit: 3,
             show_status_bar: true,
             show_split_actions: false,
+            show_production_badge: false,
             check_updates: true,
         }
     }
@@ -1058,16 +1062,19 @@ mod terminal_color_tests {
     }
 
     #[test]
-    fn split_actions_setting_defaults_off_and_survives_a_restart() {
+    fn split_actions_and_production_badge_default_off_and_survive_a_restart() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("settings.json");
         let store = SettingsStore::open(path.clone()).unwrap();
         assert!(!store.get().unwrap().general.show_split_actions);
         let mut s = store.get().unwrap();
         s.general.show_split_actions = true;
+        assert!(!s.general.show_production_badge);
+        s.general.show_production_badge = true;
         store.save(s).unwrap();
-        let reopened = SettingsStore::open(path).unwrap();
-        assert!(reopened.get().unwrap().general.show_split_actions);
+        let reopened = SettingsStore::open(path).unwrap().get().unwrap();
+        assert!(reopened.general.show_split_actions);
+        assert!(reopened.general.show_production_badge);
     }
 
     #[test]

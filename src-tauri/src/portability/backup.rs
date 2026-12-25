@@ -14,6 +14,7 @@ use super::profiles::{Parsed, parse_tree};
 use crate::error::{AppError, AppResult};
 use crate::security::credentials::connection_account;
 use crate::security::secret::SecretString;
+use crate::storage::connections::ItemColor;
 use crate::storage::settings::{
     AppearanceSettings, CopyMode, DiagnosticsSettings, GeneralSettings, LinuxHelpSettings,
     LogLevel, Settings, SftpSettings, SshSettings, UiState,
@@ -144,6 +145,8 @@ struct OutFolder<'a> {
     parent: Option<Uuid>,
     order: i64,
     expanded: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    color: Option<ItemColor>,
 }
 
 #[derive(Debug, Serialize)]
@@ -166,6 +169,8 @@ struct OutConnection<'a> {
     jump: Option<Uuid>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     production: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    color: Option<ItemColor>,
     created_at: u64,
     updated_at: u64,
 }
@@ -299,6 +304,7 @@ fn build_payload(stores: &Stores, opts: CreateOptions) -> AppResult<Collected> {
             parent: f.parent_id,
             order: f.sort_order,
             expanded: f.expanded,
+            color: f.color,
         })
         .collect();
     let connections: Vec<OutConnection> = tree
@@ -320,6 +326,7 @@ fn build_payload(stores: &Stores, opts: CreateOptions) -> AppResult<Collected> {
             key_path: c.key_path.as_deref(),
             jump: c.jump_id,
             production: c.production,
+            color: c.color,
             created_at: c.created_at,
             updated_at: c.updated_at,
         })

@@ -732,3 +732,73 @@
 .auth-server {
   overflow-wrap: anywhere;
 }
+
+/* ---------- own colours of connections and folders ---------- */
+
+/* Mid tones that read on every theme; none is close to the production red. */
+[data-color='orange'] {
+  --item-color: #e8842c;
+}
+[data-color='yellow'] {
+  --item-color: #d9ae1e;
+}
+[data-color='green'] {
+  --item-color: #4fa84f;
+}
+[data-color='teal'] {
+  --item-color: #1fa7a0;
+}
+[data-color='blue'] {
+  --item-color: #4287e8;
+}
+[data-color='violet'] {
+  --item-color: #9566e0;
+}
+[data-color='pink'] {
+  --item-color: #dd62ae;
+}
+[data-color='gray'] {
+  --item-color: #8b9099;
+}
+.row-color,
+.tab-color {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--item-color);
+  pointer-events: none;
+}
+.item-swatch {
+  padding: 0;
+  background: var(
+    --item-color,
+    linear-gradient(45deg, transparent 46%, var(--text-3) 46% 54%, transparent 54%)
+  );
+}
+.item-swatch:not([data-color]):not([aria-pressed='true']) {
+  border-color: var(--line);
+}
+
+/* ---------- activity in a tab that is not shown ---------- */
+
+/* Sits where the close button appears on hover, so tabs never change width. */
+.tab-activity {
+  position: absolute;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--accent);
+  pointer-events: none;
+}
+.tab-activity[data-kind='output']::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.tab:hover .tab-activity {
+  visibility: hidden;
+}

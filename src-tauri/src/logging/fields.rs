@@ -231,6 +231,7 @@ pub const EVENTS: &[&str] = &[
     "folder.saved",
     "folder.deleted",
     "folder.path_created",
+    "tree.colored",
     "credentials.saved",
     "credentials.cleared",
     "credentials.cleared_all",

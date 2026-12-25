@@ -124,6 +124,7 @@ impl Env {
                 monitoring: None,
                 jump_id: None,
                 production: false,
+                color: None,
                 id: None,
                 name: name.into(),
                 host: host.into(),
@@ -413,6 +414,7 @@ fn backup_round_trip_restores_connections_folders_settings_and_credentials_on_an
         monitoring: None,
         jump_id: None,
         production: false,
+        color: None,
         id: None,
         name: "Сервер".into(),
         host: "2001:db8::7".into(),
@@ -2019,6 +2021,7 @@ fn an_encrypted_backup_restores_the_route_and_the_production_mark() {
         .unwrap();
     c.jump_id = Some(bastion.id);
     c.production = true;
+    c.color = Some(crate::storage::connections::ItemColor::Violet);
     a.connections.replace_if_unchanged(&before, tree).unwrap();
     a.backup("b.peachbackup", false);
 
@@ -2031,5 +2034,9 @@ fn an_encrypted_backup_restores_the_route_and_the_production_mark() {
     let tree = b.connections.load().unwrap();
     let inner = tree.connections.iter().find(|c| c.name == "inner").unwrap();
     assert!(inner.production);
+    assert_eq!(
+        inner.color,
+        Some(crate::storage::connections::ItemColor::Violet)
+    );
     assert_eq!(tree.jump_chain(inner).unwrap()[0].name, "bastion");
 }

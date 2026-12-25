@@ -68,7 +68,9 @@
       "tabs": "Tabs",
       "confirmClose": "Vor dem Schließen eines verbundenen Tabs nachfragen",
       "showSplitActions": "Zusätzliche Teilungsaktionen im Tab-Menü anzeigen",
-      "showSplitActionsHint": "Befehle zum Erstellen und Platzieren von Bereichen im Kontextmenü der Tabs anzeigen."
+      "showSplitActionsHint": "Befehle zum Erstellen und Platzieren von Bereichen im Kontextmenü der Tabs anzeigen.",
+      "showProductionBadge": "PROD-Kennzeichnung in der Verbindungsliste anzeigen",
+      "showProductionBadgeHint": "Tabs und Terminals von Produktionsservern sind immer rot markiert."
     },
     "language": {
       "heading": "Sprache",
@@ -246,7 +248,11 @@
     "closeNamed": "{{title}} schließen",
     "closeKey": "Schließen ({{key}})",
     "copyIp": "IP kopieren",
-    "nameField": "Tab-Name"
+    "nameField": "Tab-Name",
+    "activity": {
+      "output": "Neue Ausgabe",
+      "bell": "Terminalsignal"
+    }
   },
   "rename": {
     "title": "Tab umbenennen",
@@ -333,7 +339,8 @@
     "disconnected": "Getrennt.",
     "shellEnded": "Die Shell wurde beendet.",
     "reconnect": "Erneut verbinden",
-    "restartShell": "Shell neu starten"
+    "restartShell": "Shell neu starten",
+    "openLink": "{{key}}+Klick öffnet {{url}}"
   },
   "exit": {
     "title": "PeachTerm beenden?",
@@ -415,7 +422,8 @@
       "newSubfolder": "Neuer Unterordner …",
       "newConnection": "Neue Verbindung …",
       "newFolder": "Neuer Ordner …",
-      "copyIp": "IP kopieren"
+      "copyIp": "IP kopieren",
+      "color": "Farbe…"
     },
     "notesAria_one": "{{count}} Notiz",
     "notesAria_other": "{{count}} Notizen",
@@ -456,7 +464,20 @@
       "openTabs_other": "{{count}} geöffnete Tabs verwenden diese Verbindungen. Sie bleiben geöffnet und laufen weiter; nur die gespeicherten Einträge werden gelöscht.",
       "submit": "Löschen"
     },
-    "recent": "Zuletzt verwendet"
+    "recent": "Zuletzt verwendet",
+    "color": {
+      "title": "Farbe",
+      "hint": "Die Farbe eines Ordners gilt auch für die enthaltenen Verbindungen ohne eigene Farbe.",
+      "none": "Keine Farbe",
+      "orange": "Orange",
+      "yellow": "Gelb",
+      "green": "Grün",
+      "teal": "Türkis",
+      "blue": "Blau",
+      "violet": "Violett",
+      "pink": "Rosa",
+      "gray": "Grau"
+    }
   },
   "closeTabs": {
     "titleSingle": "Aktive Sitzung schließen?",

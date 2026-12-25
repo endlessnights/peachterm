@@ -24,6 +24,10 @@ export interface FakeTerminal {
   /** Simulate xterm.js selecting text (fires onSelectionChange, like a drag does). */
   select: (text: string) => void;
   clearSelection: () => void;
+  /** Ring the terminal bell, as a BEL byte would. */
+  bell: () => void;
+  /** Click a web address the links addon found in the output. */
+  clickLink: (url: string, event?: MouseEventInit) => void;
   /** Simulate the user typing / the terminal reporting a resize. */
   type: (text: string) => void;
   resize: (cols: number, rows: number) => void;
@@ -40,6 +44,8 @@ vi.mock('@xterm/xterm', () => {
     private dataHandlers: ((text: string) => void)[] = [];
     private resizeHandlers: ((size: { cols: number; rows: number }) => void)[] = [];
     private selectionHandlers: (() => void)[] = [];
+    private bellHandlers: (() => void)[] = [];
+    private openLink: (event: MouseEvent, url: string) => void = () => undefined;
     handle: FakeTerminal;
     constructor(options: Record<string, unknown> = {}) {
       this.options = { ...options };
@@ -58,6 +64,8 @@ vi.mock('@xterm/xterm', () => {
           this.handle.selection = '';
           this.selectionHandlers.forEach((h) => h());
         },
+        bell: () => this.bellHandlers.forEach((h) => h()),
+        clickLink: (url, event) => this.openLink(new MouseEvent('mouseup', event), url),
         type: (text) => this.dataHandlers.forEach((h) => h(text)),
         resize: (cols, rows) => {
           this.cols = cols;
@@ -67,7 +75,13 @@ vi.mock('@xterm/xterm', () => {
       };
       terminals.push(this.handle);
     }
-    loadAddon() {}
+    loadAddon(addon: { openLink?: (event: MouseEvent, url: string) => void }) {
+      if (addon.openLink) this.openLink = addon.openLink;
+    }
+    onBell(handler: () => void) {
+      this.bellHandlers.push(handler);
+      return { dispose: () => undefined };
+    }
     open() {}
     focus() {}
     dispose() {
@@ -112,6 +126,12 @@ vi.mock('@xterm/xterm', () => {
 vi.mock('@xterm/addon-fit', () => ({
   FitAddon: class {
     fit() {}
+  },
+}));
+
+vi.mock('@xterm/addon-web-links', () => ({
+  WebLinksAddon: class {
+    constructor(public openLink: (event: MouseEvent, url: string) => void) {}
   },
 }));
 

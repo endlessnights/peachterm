@@ -68,7 +68,9 @@
       "tabs": "Tabs",
       "confirmClose": "Confirm before closing a connected tab",
       "showSplitActions": "Show additional split actions in the tab menu",
-      "showSplitActionsHint": "Show the commands for creating and placing panes in the tab context menu."
+      "showSplitActionsHint": "Show the commands for creating and placing panes in the tab context menu.",
+      "showProductionBadge": "Show the PROD label in the connection list",
+      "showProductionBadgeHint": "Tabs and terminals of production servers are always marked in red."
     },
     "language": {
       "heading": "Language",
@@ -246,7 +248,11 @@
     "closeNamed": "Close {{title}}",
     "closeKey": "Close ({{key}})",
     "copyIp": "Copy IP",
-    "nameField": "Tab name"
+    "nameField": "Tab name",
+    "activity": {
+      "output": "New output",
+      "bell": "Bell"
+    }
   },
   "rename": {
     "title": "Rename tab",
@@ -333,7 +339,8 @@
     "disconnected": "Disconnected.",
     "shellEnded": "The shell has ended.",
     "reconnect": "Reconnect",
-    "restartShell": "Restart shell"
+    "restartShell": "Restart shell",
+    "openLink": "{{key}}+click to open {{url}}"
   },
   "exit": {
     "title": "Exit PeachTerm?",
@@ -415,7 +422,8 @@
       "newSubfolder": "New sub-folder…",
       "newConnection": "New connection…",
       "newFolder": "New folder…",
-      "copyIp": "Copy IP"
+      "copyIp": "Copy IP",
+      "color": "Color…"
     },
     "notesAria_one": "{{count}} note",
     "notesAria_other": "{{count}} notes",
@@ -456,7 +464,20 @@
       "openTabs_other": "{{count}} open tabs use these connections. They stay open and keep running; only the saved entries are deleted.",
       "submit": "Delete"
     },
-    "recent": "Recent Sessions"
+    "recent": "Recent Sessions",
+    "color": {
+      "title": "Color",
+      "hint": "A folder’s color also marks the connections inside it that have none of their own.",
+      "none": "No color",
+      "orange": "Orange",
+      "yellow": "Yellow",
+      "green": "Green",
+      "teal": "Teal",
+      "blue": "Blue",
+      "violet": "Violet",
+      "pink": "Pink",
+      "gray": "Gray"
+    }
   },
   "closeTabs": {
     "titleSingle": "Close active session?",

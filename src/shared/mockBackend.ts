@@ -30,6 +30,7 @@ import type {
   FolderDeleteMode,
   FolderInput,
   ImportPreview,
+  ItemColor,
   ItemRef,
   LocalProfile,
   LoggingStatus,
@@ -510,6 +511,7 @@ export function createMockBackend(
         monitoring: input.monitoring ?? 'inherit',
         jumpId: input.jumpId ?? null,
         production: input.production ?? false,
+        color: input.color ?? null,
         createdAt: now,
         updatedAt: now,
       };
@@ -635,6 +637,15 @@ export function createMockBackend(
       );
       tree.folders = next.folders;
       tree.connections = next.connections;
+      return structuredClone(tree);
+    },
+    tree_set_color: ({ items, color }) => {
+      for (const item of items as ItemRef[]) {
+        const list = item.kind === 'folder' ? tree.folders : tree.connections;
+        const target = list.find((x) => x.id === item.id);
+        if (!target) throw { code: 'not_found', message: `${item.kind} was not found` };
+        target.color = color as ItemColor | null;
+      }
       return structuredClone(tree);
     },
     tree_delete_preview: ({ items, mode }) =>

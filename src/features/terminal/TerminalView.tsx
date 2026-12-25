@@ -16,11 +16,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { SearchAddon } from '@xterm/addon-search';
+import { WebLinksAddon } from '@xterm/addon-web-links';
 import '@xterm/xterm/css/xterm.css';
 import { Icon } from '../../components/Icon';
 import { reportError } from '../../components/Toasts';
 import { ipc } from '../../shared/ipc';
 import { effectiveFontSize } from '../../shared/scale';
+import { isMac } from '../../shared/shortcuts';
 import type { SessionState, TerminalEvent } from '../../shared/types';
 import { useSettings } from '../settings/store';
 import { useLock } from '../lock/store';
@@ -30,6 +32,7 @@ import { usePrompts } from '../ssh/promptStore';
 import { useConnections } from '../connections/store';
 import { guardedPaste, isProduction, runsAtOnce } from './pasteGuard';
 import { useTabs, type Tab, type TabStatus } from '../sessions/store';
+import { noteActivity } from '../sessions/tabActivity';
 import { ContextMenu, type MenuEntry } from '../../components/ContextMenu';
 import { useDialogs } from '../../app/dialogs';
 import { EXPLAIN_SELECTION_EVENT, TERMINAL_SEARCH_EVENT } from './events';
@@ -213,6 +216,7 @@ export function TerminalView({ tab, active }: Props) {
       if (generation.current !== mine) return;
       if (event.kind === 'data') {
         const bytes = toBytes(event.data);
+        noteActivity(tabId, 'output');
         term.write(bytes, () => ack(bytes.length));
       } else if (event.kind === 'sftp') {
         useTabs.getState().setSftp(tabId, event.state);
@@ -261,6 +265,16 @@ export function TerminalView({ tab, active }: Props) {
     if (!host) return undefined;
     const state = useSettings.getState();
     const s = state.preview ?? state.settings.appearance;
+    // Links need Ctrl (Cmd on macOS), so selecting and clicking work as before.
+    // Rust opens them, http(s) only; the tooltip shows where a link really goes.
+    const openLink = (e: MouseEvent, url: string) => {
+      if (e.button !== 0 || !(isMac() ? e.metaKey : e.ctrlKey)) return;
+      void ipc.noteOpenLink(url).catch(reportError);
+    };
+    const showLink = (_: MouseEvent, url: string) => {
+      host.title = tr('terminal.openLink', { key: isMac() ? '⌘' : 'Ctrl', url });
+    };
+    const hideLink = () => host.removeAttribute('title');
     const term = new Terminal({
       fontFamily: s.terminalFontFamily,
       fontSize: effectiveFontSize(s),
@@ -269,11 +283,14 @@ export function TerminalView({ tab, active }: Props) {
       cursorBlink: true,
       allowProposedApi: true,
       theme: terminalTheme(undefined, colorsRef.current),
+      // Links a program marks itself (OSC 8), whatever text they show.
+      linkHandler: { activate: openLink, hover: showLink, leave: hideLink },
     });
     const fit = new FitAddon();
     const search = new SearchAddon();
     term.loadAddon(fit);
     term.loadAddon(search);
+    term.loadAddon(new WebLinksAddon(openLink, { hover: showLink, leave: hideLink }));
     term.open(host);
     termRef.current = term;
     fitRef.current = fit;
@@ -284,6 +301,7 @@ export function TerminalView({ tab, active }: Props) {
       if (id && bytes.length > 0) void api.write(id, toBase64(bytes)).catch(() => undefined);
     };
     const subs = [
+      term.onBell(() => noteActivity(tabId, 'bell')),
       term.onData((text) => send(encoder.encode(text))),
       // Binary reports (legacy mouse encodings) are latin1 bytes in a string.
       term.onBinary((text) => send(Uint8Array.from(text, (c) => c.charCodeAt(0) & 0xff))),

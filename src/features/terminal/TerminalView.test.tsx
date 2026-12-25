@@ -181,3 +181,31 @@ describe('SSH questions', () => {
     await waitFor(() => expect(ssh.authAnswers).toEqual([{ promptId: 'p4', answers: null }]));
   });
 });
+
+describe('links in the terminal', () => {
+  type LinkHandler = Record<'activate' | 'hover' | 'leave', (e: MouseEvent, url: string) => void>;
+
+  it('opens a web address on Ctrl+click only, through the backend', async () => {
+    const { ssh } = await openSession();
+    const term = fakeTerminals[0]!;
+    term.clickLink('https://example.org/a');
+    term.clickLink('https://example.org/a', { ctrlKey: true, button: 2 });
+    expect(ssh.notes.links).toEqual([]);
+    term.clickLink('https://example.org/a', { ctrlKey: true });
+    await waitFor(() => expect(ssh.notes.links).toEqual(['https://example.org/a']));
+  });
+
+  it('treats links marked by a program the same and shows where they really go', async () => {
+    const { ssh } = await openSession();
+    const handler = fakeTerminals[0]!.options.linkHandler as LinkHandler;
+    const host = document.querySelector<HTMLElement>('.terminal-host')!;
+    handler.hover(new MouseEvent('mousemove'), 'https://real.example.org/');
+    expect(host.title).toBe('Ctrl+click to open https://real.example.org/');
+    handler.leave(new MouseEvent('mousemove'), '');
+    expect(host.hasAttribute('title')).toBe(false);
+    handler.activate(new MouseEvent('mouseup'), 'https://real.example.org/');
+    expect(ssh.notes.links).toEqual([]);
+    handler.activate(new MouseEvent('mouseup', { ctrlKey: true }), 'https://real.example.org/');
+    await waitFor(() => expect(ssh.notes.links).toEqual(['https://real.example.org/']));
+  });
+});

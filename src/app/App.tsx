@@ -26,6 +26,7 @@ import { TabColorsDialog } from '../features/sessions/TabColorsDialog';
 import { CopyNoteDialog } from '../features/notes/CopyNoteDialog';
 import { CommandPalette } from '../features/palette/CommandPalette';
 import { ImportConnectionsDialog } from '../features/settings/portability/ImportConnectionsDialog';
+import { ColorDialog } from '../features/connections/ColorPicker';
 import { PasteGuardDialog } from '../features/terminal/PasteGuardDialog';
 import { RenameTabDialog } from '../features/sessions/RenameTabDialog';
 import { SettingsDialog } from '../features/settings/SettingsDialog';
@@ -247,6 +248,8 @@ function DialogHost() {
       );
     case 'move':
       return <MoveDialog items={dialog.items} onClose={close} />;
+    case 'itemColor':
+      return <ColorDialog items={dialog.items} onClose={close} />;
     case 'deleteItems':
       return <DeleteItemsDialog items={dialog.items} onClose={close} />;
     case 'renameTab':

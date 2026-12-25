@@ -5,7 +5,7 @@ use crate::AppState;
 use crate::error::AppResult;
 use crate::security::credentials::connection_account;
 use crate::storage::connections::{
-    Connection, ConnectionInput, ConnectionTree, Folder, FolderInput,
+    Connection, ConnectionInput, ConnectionTree, Folder, FolderInput, ItemColor,
 };
 use crate::storage::tree_ops::{DeletePlan, FolderDeleteMode, ItemRef};
 use serde::Serialize;
@@ -127,6 +127,19 @@ pub async fn folders_rename(state: AppStateRef<'_>, id: Uuid, name: String) -> A
     let renamed = state.connections.rename_folder(id, &name)?;
     tracing::debug!(event = "folder.saved");
     Ok(renamed)
+}
+
+/// Colour any mix of connections and folders (`null` removes the colour).
+#[tauri::command]
+pub async fn tree_set_color(
+    state: AppStateRef<'_>,
+    items: Vec<ItemRef>,
+    color: Option<ItemColor>,
+) -> AppResult<ConnectionTree> {
+    state.lock.guard()?;
+    let tree = state.connections.set_color(&items, color)?;
+    tracing::debug!(event = "tree.colored", count = items.len());
+    Ok(tree)
 }
 
 /// Move and/or reorder any mix of connections and folders. Validation (cycles,

@@ -67,8 +67,46 @@ pub struct Connection {
     /// before pasting several lines.
     #[serde(default)]
     pub production: bool,
+    /// Own colour; without one the nearest coloured parent folder's is shown.
+    #[serde(
+        default,
+        deserialize_with = "known_color",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub color: Option<ItemColor>,
     pub created_at: u64,
     pub updated_at: u64,
+}
+
+/// A colour the user gave a connection or folder. A fixed set (the actual
+/// shades live in the renderer), without red: red always means production.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ItemColor {
+    Orange,
+    Yellow,
+    Green,
+    Teal,
+    Blue,
+    Violet,
+    Pink,
+    Gray,
+}
+
+impl ItemColor {
+    pub fn parse(text: &str) -> Option<Self> {
+        serde_json::from_value(serde_json::Value::String(text.to_owned())).ok()
+    }
+}
+
+/// A colour this version does not know counts as "no colour": a cosmetic field
+/// must never make the connection list unreadable.
+fn known_color<'de, D>(deserializer: D) -> Result<Option<ItemColor>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = Option::<serde_json::Value>::deserialize(deserializer)?;
+    Ok(value.and_then(|v| v.as_str().and_then(ItemColor::parse)))
 }
 
 /// Per-connection choice for the live resource monitor.
@@ -112,6 +150,8 @@ pub struct ConnectionInput {
     pub jump_id: Option<Uuid>,
     #[serde(default)]
     pub production: bool,
+    #[serde(default)]
+    pub color: Option<ItemColor>,
 }
 
 fn default_port() -> u16 {
@@ -131,6 +171,13 @@ pub struct Folder {
     pub expanded: bool,
     #[serde(default)]
     pub sort_order: i64,
+    /// Own colour; without one the nearest coloured parent folder's is shown.
+    #[serde(
+        default,
+        deserialize_with = "known_color",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub color: Option<ItemColor>,
 }
 
 fn yes() -> bool {
@@ -479,6 +526,7 @@ impl ConnectionStore {
                         .ok_or_else(|| AppError::NotFound("connection".into()))?;
                     existing.jump_id = input.jump_id;
                     existing.production = input.production;
+                    existing.color = input.color;
                     existing.name = name;
                     existing.host = host;
                     existing.port = input.port;
@@ -516,6 +564,7 @@ impl ConnectionStore {
                         monitoring: input.monitoring.unwrap_or_default(),
                         jump_id: input.jump_id,
                         production: input.production,
+                        color: input.color,
                         created_at: now,
                         updated_at: now,
                     };
@@ -619,6 +668,36 @@ impl ConnectionStore {
         })
     }
 
+    /// Give connections and folders a colour, or take it away (`None`). Changes
+    /// nothing when one of the items does not exist.
+    pub fn set_color(
+        &self,
+        items: &[ItemRef],
+        color: Option<ItemColor>,
+    ) -> AppResult<ConnectionTree> {
+        self.with_doc(|doc| {
+            for item in items {
+                match *item {
+                    ItemRef::Connection { id } => {
+                        doc.connections
+                            .iter_mut()
+                            .find(|c| c.id == id)
+                            .ok_or_else(|| AppError::NotFound("connection".into()))?
+                            .color = color;
+                    }
+                    ItemRef::Folder { id } => {
+                        doc.folders
+                            .iter_mut()
+                            .find(|f| f.id == id)
+                            .ok_or_else(|| AppError::NotFound("folder".into()))?
+                            .color = color;
+                    }
+                }
+            }
+            Ok(doc.clone())
+        })
+    }
+
     pub fn check_move(&self, items: &[ItemRef], target: Option<Uuid>) -> AppResult<()> {
         self.with_doc(|doc| doc.validate_move(items, target).map(|_| ()))
     }
@@ -694,6 +773,7 @@ impl ConnectionStore {
                         parent_id: input.parent_id,
                         expanded: input.expanded,
                         sort_order: doc.next_order(input.parent_id, true),
+                        color: None,
                     };
                     doc.folders.push(folder.clone());
                     Ok(folder)
@@ -740,6 +820,7 @@ impl ConnectionStore {
                             parent_id: current,
                             expanded: true,
                             sort_order: doc.next_order(current, true),
+                            color: None,
                         };
                         doc.folders.push(folder);
                         created += 1;
@@ -793,6 +874,7 @@ mod tests {
             monitoring: None,
             jump_id: None,
             production: false,
+            color: None,
             id: None,
             name: name.into(),
             host: "example.com".into(),
@@ -1363,6 +1445,7 @@ mod tests {
             monitoring: None,
             jump_id: jump,
             production: false,
+            color: None,
         }
     }
 
@@ -1436,6 +1519,60 @@ mod tests {
                 .id;
         }
         assert!(store.save_connection(plain("too-far", Some(last))).is_err());
+    }
+
+    #[test]
+    fn colours_are_set_for_any_mix_and_survive_folder_edits() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = ConnectionStore::open(dir.path().join("connections.json")).unwrap();
+        let folder = folder_in(&store, "ops", None);
+        let server = store.save_connection(input("web")).unwrap();
+        let items = [
+            ItemRef::Folder { id: folder.id },
+            ItemRef::Connection { id: server.id },
+        ];
+        let tree = store.set_color(&items, Some(ItemColor::Teal)).unwrap();
+        assert_eq!(tree.folders[0].color, Some(ItemColor::Teal));
+        assert_eq!(tree.connections[0].color, Some(ItemColor::Teal));
+
+        // Collapsing or renaming a folder goes through calls that know no colour.
+        let saved = store
+            .save_folder(FolderInput {
+                id: Some(folder.id),
+                name: "ops2".into(),
+                parent_id: None,
+                expanded: false,
+            })
+            .unwrap();
+        assert_eq!(saved.color, Some(ItemColor::Teal));
+
+        // One unknown item: nothing changes, not even the ones before it.
+        let ghost = ItemRef::Folder { id: Uuid::new_v4() };
+        assert!(store.set_color(&[items[0], ghost], None).is_err());
+        drop(store);
+        let store = ConnectionStore::open(dir.path().join("connections.json")).unwrap();
+        assert_eq!(
+            store.load().unwrap().folders[0].color,
+            Some(ItemColor::Teal)
+        );
+        let tree = store.set_color(&items, None).unwrap();
+        assert_eq!(
+            (tree.folders[0].color, tree.connections[0].color),
+            (None, None)
+        );
+    }
+
+    #[test]
+    fn an_unknown_colour_reads_as_none() {
+        for value in [r#""ultraviolet""#, "7", "null"] {
+            let json = format!(
+                r#"{{"id":"{}","name":"x","parentId":null,"color":{value}}}"#,
+                Uuid::new_v4()
+            );
+            assert_eq!(serde_json::from_str::<Folder>(&json).unwrap().color, None);
+        }
+        assert_eq!(ItemColor::parse("violet"), Some(ItemColor::Violet));
+        assert_eq!(ItemColor::parse("red"), None);
     }
 
     #[test]

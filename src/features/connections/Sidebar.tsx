@@ -31,6 +31,7 @@ import { addNoteToConnection, showNotesOfConnection } from '../notes/open';
 import type { ConnectionTree, ItemRef } from '../../shared/types';
 import { useShortcutLabel } from '../settings/shortcutState';
 import { useTabs, type TabStatus } from '../sessions/store';
+import { shownColor } from './colors';
 import { copyHost } from './copyHost';
 import { planDrop, zoneFor, type DropPlan } from './dropTarget';
 import { inDisplayOrder, rangeKeys, siblingKeys, stepKey, toggleKey } from './selection';
@@ -270,6 +271,12 @@ export function Sidebar({ width }: { width: number }) {
           icon: 'folder',
           onSelect: () => requestMoveItems(items),
         },
+        {
+          kind: 'item',
+          label: t('conn.menu.color'),
+          icon: 'droplet',
+          onSelect: () => useDialogs.getState().open({ kind: 'itemColor', items }),
+        },
         { kind: 'separator' },
         {
           kind: 'item',
@@ -287,6 +294,12 @@ export function Sidebar({ width }: { width: number }) {
         icon: 'edit',
         shortcut: renameLabel,
         onSelect: () => useConnections.getState().startRename(row.ref.id),
+      },
+      {
+        kind: 'item',
+        label: t('conn.menu.color'),
+        icon: 'droplet',
+        onSelect: () => useDialogs.getState().open({ kind: 'itemColor', items: [row.ref] }),
       },
     ];
     const order: MenuEntry[] = [
@@ -505,6 +518,12 @@ export function Sidebar({ width }: { width: number }) {
   const dropMark = (key: string): DropMark | null =>
     drag?.plan?.rowKey === key ? { zone: drag.plan.zone, invalid: !!drag.problem } : null;
 
+  const colorOf = (row: Row) =>
+    shownColor(
+      tree.folders,
+      row.node.kind === 'folder' ? row.node.folder.color : row.node.connection.color,
+      row.parentId,
+    );
   const countOf = (row: Row) => (row.node.kind === 'folder' ? row.node.count : 0);
 
   return (
@@ -592,6 +611,7 @@ export function Sidebar({ width }: { width: number }) {
                 active={row.key === activeKey}
                 selected={selected.has(row.key)}
                 count={countOf(row)}
+                color={colorOf(row)}
                 status={row.node.kind === 'connection' ? statuses.get(row.ref.id) : undefined}
                 renaming={renamingId === row.ref.id}
                 dragDisabled={searching}

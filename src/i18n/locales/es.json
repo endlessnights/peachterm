@@ -68,7 +68,9 @@
       "tabs": "Pestañas",
       "confirmClose": "Confirmar antes de cerrar una pestaña conectada",
       "showSplitActions": "Mostrar acciones de división adicionales en el menú de pestañas",
-      "showSplitActionsHint": "Mostrar los comandos para crear y colocar paneles en el menú contextual de las pestañas."
+      "showSplitActionsHint": "Mostrar los comandos para crear y colocar paneles en el menú contextual de las pestañas.",
+      "showProductionBadge": "Mostrar la etiqueta PROD en la lista de conexiones",
+      "showProductionBadgeHint": "Las pestañas y terminales de servidores de producción siempre se marcan en rojo."
     },
     "language": {
       "heading": "Idioma",
@@ -249,7 +251,11 @@
     "closeNamed": "Cerrar {{title}}",
     "closeKey": "Cerrar ({{key}})",
     "copyIp": "Copiar IP",
-    "nameField": "Nombre de la pestaña"
+    "nameField": "Nombre de la pestaña",
+    "activity": {
+      "output": "Nueva salida",
+      "bell": "Aviso del terminal"
+    }
   },
   "rename": {
     "title": "Renombrar pestaña",
@@ -336,7 +342,8 @@
     "disconnected": "Desconectado.",
     "shellEnded": "La shell ha terminado.",
     "reconnect": "Reconectar",
-    "restartShell": "Reiniciar shell"
+    "restartShell": "Reiniciar shell",
+    "openLink": "{{key}}+clic para abrir {{url}}"
   },
   "exit": {
     "title": "¿Salir de PeachTerm?",
@@ -437,7 +444,8 @@
       "newSubfolder": "Nueva subcarpeta…",
       "newConnection": "Nueva conexión…",
       "newFolder": "Nueva carpeta…",
-      "copyIp": "Copiar IP"
+      "copyIp": "Copiar IP",
+      "color": "Color…"
     },
     "notesAria_one": "{{count}} nota",
     "notesAria_many": "{{count}} notas",
@@ -482,7 +490,20 @@
       "openTabs_other": "{{count}} pestañas abiertas usan estas conexiones. Siguen abiertas y en ejecución; solo se eliminan las entradas guardadas.",
       "submit": "Eliminar"
     },
-    "recent": "Sesiones recientes"
+    "recent": "Sesiones recientes",
+    "color": {
+      "title": "Color",
+      "hint": "El color de una carpeta también marca las conexiones que contiene sin color propio.",
+      "none": "Sin color",
+      "orange": "Naranja",
+      "yellow": "Amarillo",
+      "green": "Verde",
+      "teal": "Turquesa",
+      "blue": "Azul",
+      "violet": "Violeta",
+      "pink": "Rosa",
+      "gray": "Gris"
+    }
   },
   "closeTabs": {
     "titleSingle": "¿Cerrar la sesión activa?",

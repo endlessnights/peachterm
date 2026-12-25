@@ -527,6 +527,7 @@ mod tests {
             parent_id: parent,
             expanded: true,
             sort_order: 0,
+            color: None,
         }
     }
 
@@ -535,6 +536,7 @@ mod tests {
             monitoring: Default::default(),
             jump_id: None,
             production: false,
+            color: None,
             id: Uuid::new_v4(),
             name: name.into(),
             host: format!("{name}.example.com"),

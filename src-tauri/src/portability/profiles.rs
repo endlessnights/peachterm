@@ -14,8 +14,8 @@
 
 use crate::error::{AppError, AppResult};
 use crate::storage::connections::{
-    AuthMethod, Connection, ConnectionTree, Folder, MAX_NAME, MAX_PATH, MAX_USER, optional_text,
-    required_text, validate_host,
+    AuthMethod, Connection, ConnectionTree, Folder, ItemColor, MAX_NAME, MAX_PATH, MAX_USER,
+    optional_text, required_text, validate_host,
 };
 use crate::storage::tree_ops::{ItemRef, MAX_FOLDER_DEPTH};
 use serde::Serialize;
@@ -76,6 +76,8 @@ pub struct ExportFolder {
     pub parent: Option<Uuid>,
     pub order: i64,
     pub expanded: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color: Option<ItemColor>,
 }
 
 #[derive(Debug, Serialize)]
@@ -101,6 +103,8 @@ pub struct ExportConnection {
     pub jump: Option<Uuid>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub production: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color: Option<ItemColor>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -188,6 +192,7 @@ pub fn build_export(
                         parent: parent.map(public_id),
                         order,
                         expanded: f.expanded,
+                        color: f.color,
                     });
                     order += 1;
                 }
@@ -217,6 +222,7 @@ pub fn build_export(
                         key_path: self.include_key_paths.then(|| c.key_path.clone()).flatten(),
                         jump: c.jump_id.map(public_id),
                         production: c.production,
+                        color: c.color,
                     });
                     order += 1;
                 }
@@ -283,6 +289,7 @@ pub struct IncomingFolder {
     pub order: i64,
     /// Backups keep the original id when it is still free.
     pub id_hint: Option<Uuid>,
+    pub color: Option<ItemColor>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -308,6 +315,7 @@ pub struct IncomingConnection {
     /// or `id_hint`).
     pub jump: Option<Uuid>,
     pub production: bool,
+    pub color: Option<ItemColor>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -570,6 +578,12 @@ struct RawFolder {
     name: String,
     expanded: bool,
     order: i64,
+    color: Option<ItemColor>,
+}
+
+/// A colour this version does not know is dropped, not an error.
+fn get_color(obj: &Map<String, Value>) -> Result<Option<ItemColor>, String> {
+    Ok(get_str(obj, "color")?.and_then(ItemColor::parse))
 }
 
 fn parse_folders(list: &[Value], parsed: &mut Parsed) {
@@ -589,7 +603,7 @@ fn parse_folders(list: &[Value], parsed: &mut Parsed) {
         };
         note_unknown(
             obj,
-            &["id", "name", "parent", "order", "expanded"],
+            &["id", "name", "parent", "order", "expanded", "color"],
             "folders.",
             &mut parsed.unsupported_fields,
         );
@@ -605,6 +619,7 @@ fn parse_folders(list: &[Value], parsed: &mut Parsed) {
                 name,
                 expanded: get_bool(obj, "expanded", true)?,
                 order: get_int(obj, "order")?.unwrap_or(index as i64),
+                color: get_color(obj)?,
             })
         })();
         match result {
@@ -688,6 +703,7 @@ fn parse_folders(list: &[Value], parsed: &mut Parsed) {
                 name: f.name,
                 expanded: f.expanded,
                 order: f.order,
+                color: f.color,
             });
         }
     }
@@ -733,6 +749,7 @@ fn parse_connections(list: &[Value], backup: bool, parsed: &mut Parsed) {
                 "updatedAt",
                 "jump",
                 "production",
+                "color",
             ],
             "connections.",
             &mut parsed.unsupported_fields,
@@ -822,6 +839,7 @@ fn parse_connections(list: &[Value], backup: bool, parsed: &mut Parsed) {
                         .map(|s| Uuid::parse_str(s).map_err(|_| "invalid jump host".to_owned()))
                         .transpose()?,
                     production: get_bool(obj, "production", false)?,
+                    color: get_color(obj)?,
                 },
                 relocated,
             ))
@@ -1207,6 +1225,7 @@ pub fn merge(base: &ConnectionTree, req: &MergeRequest<'_>) -> AppResult<MergeRe
                         parent_id,
                         expanded: f.expanded,
                         sort_order,
+                        color: f.color,
                     });
                     folders_created += 1;
                     id
@@ -1258,6 +1277,7 @@ pub fn merge(base: &ConnectionTree, req: &MergeRequest<'_>) -> AppResult<MergeRe
                     monitoring: Default::default(),
                     jump_id: None,
                     production: c.production,
+                    color: c.color,
                     created_at: c.created_at.unwrap_or(req.now),
                     updated_at: c.updated_at.unwrap_or(req.now),
                 });

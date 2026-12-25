@@ -26,6 +26,7 @@ import type {
   DeleteOutcome,
   DeletePlan,
   FolderDeleteMode,
+  ItemColor,
   ItemRef,
   ConnectionTree,
   CredentialStatus,
@@ -137,6 +138,9 @@ export const ipc = {
   /** Move and/or reorder items; Rust validates cycles and the folder depth limit. */
   treeMove: (items: ItemRef[], targetFolderId: Uuid | null, before: ItemRef | null) =>
     call<ConnectionTree>('tree_move', { items, targetFolderId, before }),
+  /** Colour any mix of items; `null` removes the colour. */
+  treeSetColor: (items: ItemRef[], color: ItemColor | null) =>
+    call<ConnectionTree>('tree_set_color', { items, color }),
   treeDeletePreview: (items: ItemRef[], mode: FolderDeleteMode) =>
     call<DeletePlan>('tree_delete_preview', { items, mode }),
   treeDelete: (items: ItemRef[], mode: FolderDeleteMode) =>

@@ -14,6 +14,7 @@ import type {
   Uuid,
 } from '../../shared/types';
 import { useSettings } from '../settings/store';
+import { ColorPicker } from './ColorPicker';
 import { useConnections } from './store';
 import { folderPath } from './tree';
 import { useCredentialStatus } from './useCredentialStatus';
@@ -55,6 +56,7 @@ export function ConnectionEditor({ connection, defaultFolderId, onClose }: Props
           monitoring: connection.monitoring,
           jumpId: connection.jumpId,
           production: connection.production,
+          color: connection.color ?? null,
         }
       : {
           id: null,
@@ -71,6 +73,7 @@ export function ConnectionEditor({ connection, defaultFolderId, onClose }: Props
           monitoring: 'inherit',
           jumpId: null,
           production: false,
+          color: null,
         },
   );
   // The password lives only in this component until it is handed to Rust.
@@ -369,6 +372,11 @@ export function ConnectionEditor({ connection, defaultFolderId, onClose }: Props
             {t('editor.production')}
           </label>
           <span className="hint">{t('editor.productionHint')}</span>
+        </div>
+        <div className="field">
+          <span>{t('conn.color.title')}</span>
+          <ColorPicker value={form.color ?? null} onPick={(color) => update('color', color)} />
+          <span className="hint">{t('conn.color.hint')}</span>
         </div>
         {error && (
           <div className="error-text" role="alert">

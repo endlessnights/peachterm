@@ -22,6 +22,10 @@ export type MonitorEvent =
   | { kind: 'sample'; metrics: MonitorMetrics }
   | { kind: 'unavailable'; reason: string; permanent: boolean };
 
+/** A colour the user gave a connection or folder (never red: that is production). */
+export type ItemColor =
+  'orange' | 'yellow' | 'green' | 'teal' | 'blue' | 'violet' | 'pink' | 'gray';
+
 export interface Connection {
   id: Uuid;
   name: string;
@@ -44,6 +48,8 @@ export interface Connection {
   jumpId?: Uuid | null;
   /** Marked as production: framed in the UI, multi-line pastes ask first. */
   production?: boolean;
+  /** Own colour; without one the nearest coloured folder's is shown. */
+  color?: ItemColor | null;
   createdAt: number;
   updatedAt: number;
 }
@@ -63,6 +69,8 @@ export interface ConnectionInput {
   monitoring?: MonitorMode;
   jumpId?: Uuid | null;
   production?: boolean;
+  /** Own colour; without one the nearest coloured folder's is shown. */
+  color?: ItemColor | null;
 }
 
 export interface Folder {
@@ -71,6 +79,8 @@ export interface Folder {
   parentId: Uuid | null;
   expanded: boolean;
   sortOrder: number;
+  /** Also shown on everything inside that has no colour of its own. */
+  color?: ItemColor | null;
 }
 
 export interface FolderInput {
@@ -164,6 +174,8 @@ export interface Settings {
     showStatusBar: boolean;
     /** Split-creating commands in the tab menu ("Remove from split" is always shown). */
     showSplitActions: boolean;
+    /** The PROD label in the connection list (tabs and terminals are always marked). */
+    showProductionBadge: boolean;
     /** Look for new versions now and then (never installs by itself). */
     checkUpdates: boolean;
   };
@@ -407,6 +419,7 @@ export const DEFAULT_SETTINGS: Settings = {
     recentSessionsLimit: 3,
     showStatusBar: true,
     showSplitActions: false,
+    showProductionBadge: false,
     checkUpdates: true,
   },
   appearance: {

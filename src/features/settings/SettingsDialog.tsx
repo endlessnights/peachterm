@@ -249,6 +249,15 @@ function GeneralPage({ draft, patch }: PageProps) {
         />
         {t('settings.general.showStatusBar')}
       </label>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={g.showProductionBadge}
+          onChange={(e) => patch('general', { showProductionBadge: e.target.checked })}
+        />
+        {t('settings.general.showProductionBadge')}
+      </label>
+      <p className="hint">{t('settings.general.showProductionBadgeHint')}</p>
       <h3>{t('settings.general.updates')}</h3>
       <label className="check">
         <input

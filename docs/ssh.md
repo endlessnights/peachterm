@@ -44,10 +44,11 @@ choose it in the profile of `inner` and add the `-L` forwards as SSH tunnels.
 
 ## Production mark
 
-**Production server** draws a red frame around the terminal, marks the tab and the
-sidebar entry, and asks before pasting text that contains a line break, because
+**Production server** draws a red frame around the terminal, marks the tab,
+and asks before pasting text that contains a line break, because
 the shell runs such text at once. This covers every way of pasting. It is a
-reminder, not an access control: typed input is not checked.
+reminder, not an access control: typed input is not checked. The PROD label in the
+connection list is off by default (Settings → General → Window).
 
 ## Data path and back-pressure
 
@@ -63,6 +64,10 @@ the UI.
 - Copy: `Ctrl+Shift+C` / `Ctrl+Insert` / right-click with a selection.
 - Paste: `Ctrl+Shift+V` / `Shift+Insert` / right-click without a selection.
 - Search: `Mod+Alt+F` (configurable action "Search in terminal").
+- Links: `Ctrl`+click (`Cmd` on macOS) opens an `http(s)` address in the system
+  browser; a plain click does nothing. This covers addresses in the text and links
+  marked by a program (OSC 8), whose tooltip shows the real target. Rust checks the
+  address again (`note_open_link`): no other scheme, no embedded credentials.
 - Mouse reporting, 256 colours, true colour, UTF-8 and alternate screen are
   handled by xterm.js (vim, nano, htop, mc and tmux work).
 - Reconnect button appears when a session ends or fails; the failure reason is

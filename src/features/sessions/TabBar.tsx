@@ -20,6 +20,7 @@ import {
 } from '../../app/actions';
 import { notify } from '../../components/Toasts';
 import { showNotesOfTab } from '../notes/open';
+import { connectionColor } from '../connections/colors';
 import { copyHost } from '../connections/copyHost';
 import { SidebarToggle } from '../connections/SidebarToggle';
 import { useConnections } from '../connections/store';
@@ -30,6 +31,7 @@ import { useSettings } from '../settings/store';
 import { defaultProfile, useProfiles } from '../terminal/profilesStore';
 import { openLocalShell } from '../../app/actions';
 import { useTabs, type Tab } from './store';
+import { useTabActivity } from './tabActivity';
 
 /** Wheel over the tab strip scrolls it sideways (vertical wheel -> horizontal). */
 export function wheelToScroll(el: HTMLElement, e: WheelEvent): boolean {
@@ -362,6 +364,10 @@ function SortableTab({
     (s) =>
       tab.kind === 'ssh' && !!s.tree.connections.find((c) => c.id === tab.connectionId)?.production,
   );
+  const color = useConnections((s) =>
+    tab.kind === 'ssh' ? connectionColor(s.tree, tab.connectionId) : undefined,
+  );
+  const activity = useTabActivity((s) => s.marks[tab.id]);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: tab.id,
     disabled: editing, // no accidental tab drags while typing
@@ -393,6 +399,7 @@ function SortableTab({
       }}
       onClick={() => onActivate(tab.id)}
     >
+      {color && <span className="tab-color" data-color={color} />}
       <span
         className="status-dot"
         data-status={tab.status}
@@ -409,6 +416,16 @@ function SortableTab({
           }}
         >
           {tab.title}
+        </span>
+      )}
+      {activity && (
+        <span
+          className="tab-activity"
+          data-kind={activity}
+          role="img"
+          aria-label={t(`tabs.activity.${activity}`)}
+        >
+          {activity === 'bell' && <Icon name="bell" size={12} />}
         </span>
       )}
       <button

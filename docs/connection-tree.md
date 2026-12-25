@@ -13,6 +13,13 @@
 - A move never touches host, port, user, authentication, key path, timeout,
   initial directory or the saved-password flag (covered by tests).
 
+## Colors
+
+A connection or folder may have a `color`: `orange`, `yellow`, `green`, `teal`,
+`blue`, `violet`, `pink` or `gray` (no red, which means production). An entry
+without one shows the color of its nearest colored parent folder; the stored value
+is never copied down. Unknown values read as "no color".
+
 ## Folder depth
 
 At most **three folder levels** (children of the root are level 1; the root is

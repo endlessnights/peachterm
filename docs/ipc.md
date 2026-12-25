@@ -36,6 +36,7 @@ Status legend: ✅ implemented (Phase 1) · 🟡 contract fixed, implemented lat
 | --------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------ |
 | `connections_rename`  | `{ id, name }`                                                          | `Connection` — only the display name changes                                               | ✅     |
 | `folders_rename`      | `{ id, name }`                                                          | `Folder`                                                                                   | ✅     |
+| `tree_set_color`      | `{ items: ItemRef[], color \| null }`                                   | `ConnectionTree` — a color name or none, atomic                                            | ✅     |
 | `tree_move`           | `{ items: ItemRef[], targetFolderId \| null, before: ItemRef \| null }` | `ConnectionTree` — validates cycles and the 3-level limit, atomic                          | ✅     |
 | `tree_delete_preview` | `{ items, mode: "moveToParent" \| "deleteContents" }`                   | `{ connectionIds, folderIds, movedConnections, movedFolders }`                             | ✅     |
 | `tree_delete`         | `{ items, mode }`                                                       | `{ plan, credentialFailures, tree }` — deletes only the credentials of deleted connections | ✅     |
@@ -125,7 +126,7 @@ from the native dialog opened in Rust, web addresses are validated and fetched i
 | `note_copy`                                                   | `noteId`, `connectionIds[]`, `share`, `replace` | `{ copied, replaced, already }`; `replace` detaches, never deletes             |
 | `note_save_offline`, `note_remove_offline`                    | `noteId`                                        | `OfflineMeta` / `()`                                                           |
 | `note_open_external`                                          | `noteId`                                        | opens the linked file / original URL in the default application                |
-| `note_open_link`                                              | `url`                                           | opens an `http(s)` link from a document in the system browser                  |
+| `note_open_link`                                              | `url`                                           | opens an `http(s)` link from a document or the terminal in the system browser  |
 
 ## Credentials (`security::credentials`)
 

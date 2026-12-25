@@ -32,7 +32,7 @@ No telemetry, no accounts, no session limits.
 
 ## Status
 
-PeachTerm is **early software** (version 0.x). It is developed and tested mainly on Windows; the Linux and macOS
+PeachTerm is developed and tested mainly on Windows; the Linux and macOS
 builds compile and pass the unit and integration tests in CI but have had little hands-on testing
 (see [docs/platform-support.md](docs/platform-support.md)). Expect rough edges and report them.
 

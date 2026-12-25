@@ -9,6 +9,7 @@ pub(crate) fn conn(name: &str, host: &str, port: u16, user: &str) -> Connection 
         monitoring: Default::default(),
         jump_id: None,
         production: false,
+        color: None,
         id: Uuid::new_v4(),
         name: name.into(),
         host: host.into(),
@@ -34,6 +35,7 @@ pub(crate) fn folder(name: &str, parent: Option<Uuid>) -> Folder {
         parent_id: parent,
         expanded: true,
         sort_order: 0,
+        color: None,
     }
 }
 
@@ -463,6 +465,7 @@ fn inc(name: &str, host: &str, port: u16, user: &str) -> IncomingConnection {
         updated_at: None,
         jump: None,
         production: false,
+        color: None,
     }
 }
 
@@ -672,6 +675,7 @@ fn folders_are_reused_by_name_and_created_when_missing_without_flattening() {
                 expanded: true,
                 order: 0,
                 id_hint: None,
+                color: None,
             },
             IncomingFolder {
                 key: "b".into(),
@@ -680,6 +684,7 @@ fn folders_are_reused_by_name_and_created_when_missing_without_flattening() {
                 expanded: true,
                 order: 0,
                 id_hint: None,
+                color: None,
             },
             IncomingFolder {
                 key: "c".into(),
@@ -688,6 +693,7 @@ fn folders_are_reused_by_name_and_created_when_missing_without_flattening() {
                 expanded: false,
                 order: 0,
                 id_hint: None,
+                color: None,
             },
             IncomingFolder {
                 key: "e".into(),
@@ -696,6 +702,7 @@ fn folders_are_reused_by_name_and_created_when_missing_without_flattening() {
                 expanded: true,
                 order: 1,
                 id_hint: None,
+                color: None,
             },
         ],
         connections: vec![IncomingConnection {
@@ -732,6 +739,7 @@ fn selected_import_creates_only_the_folders_it_needs() {
                 expanded: true,
                 order: 0,
                 id_hint: None,
+                color: None,
             },
             IncomingFolder {
                 key: "b".into(),
@@ -740,6 +748,7 @@ fn selected_import_creates_only_the_folders_it_needs() {
                 expanded: true,
                 order: 1,
                 id_hint: None,
+                color: None,
             },
         ],
         connections: vec![
@@ -1033,4 +1042,47 @@ fn an_unresolved_jump_host_never_becomes_a_direct_connection_and_loops_are_refus
         },
     );
     assert!(refused.is_err());
+}
+
+#[test]
+fn colours_of_folders_and_connections_survive_and_unknown_ones_are_dropped() {
+    let mut ops = folder("ops", None);
+    ops.color = Some(ItemColor::Teal);
+    let mut web = conn("web", "web.example.org", 22, "u");
+    web.color = Some(ItemColor::Violet);
+    web.folder_id = Some(ops.id);
+    let plain = conn("plain", "plain.example.org", 22, "u");
+    let tree = ConnectionTree {
+        folders: vec![ops],
+        connections: vec![web, plain],
+        ..Default::default()
+    };
+    let (mut v, _) = export_json(&tree, None, false);
+    assert_eq!(
+        v.to_string().matches("\"color\"").count(),
+        2,
+        "only where one is set"
+    );
+    let import = |v: Value| {
+        let parsed = parse(v);
+        assert!(parsed.invalid.is_empty() && parsed.unsupported_fields.is_empty());
+        run(
+            &ConnectionTree::default(),
+            &parsed.incoming,
+            DuplicatePolicy::Skip,
+            &[],
+        )
+        .tree
+    };
+    let color =
+        |t: &ConnectionTree, n: &str| t.connections.iter().find(|c| c.name == n).unwrap().color;
+    let t = import(v.clone());
+    assert_eq!(t.folders[0].color, Some(ItemColor::Teal));
+    assert_eq!(color(&t, "web"), Some(ItemColor::Violet));
+    assert_eq!(color(&t, "plain"), None);
+
+    v["folders"][0]["color"] = json!("ultraviolet");
+    let t = import(v);
+    assert_eq!(t.folders[0].color, None);
+    assert_eq!(t.connections.len(), 2);
 }

@@ -19,6 +19,7 @@ const COMMANDS: &[&str] = &[
     "connections_rename",
     "folders_rename",
     "tree_move",
+    "tree_set_color",
     "tree_delete_preview",
     "tree_delete",
     "connections_export",

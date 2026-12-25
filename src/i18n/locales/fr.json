@@ -68,7 +68,9 @@
       "tabs": "Onglets",
       "confirmClose": "Demander confirmation avant de fermer un onglet connecté",
       "showSplitActions": "Afficher les actions de division supplémentaires dans le menu des onglets",
-      "showSplitActionsHint": "Afficher les commandes de création et de placement de volets dans le menu contextuel des onglets."
+      "showSplitActionsHint": "Afficher les commandes de création et de placement de volets dans le menu contextuel des onglets.",
+      "showProductionBadge": "Afficher l’étiquette PROD dans la liste des connexions",
+      "showProductionBadgeHint": "Les onglets et terminaux des serveurs de production sont toujours marqués en rouge."
     },
     "language": {
       "heading": "Langue",
@@ -249,7 +251,11 @@
     "closeNamed": "Fermer {{title}}",
     "closeKey": "Fermer ({{key}})",
     "copyIp": "Copier l’IP",
-    "nameField": "Nom de l’onglet"
+    "nameField": "Nom de l’onglet",
+    "activity": {
+      "output": "Nouvelle sortie",
+      "bell": "Signal du terminal"
+    }
   },
   "rename": {
     "title": "Renommer l’onglet",
@@ -336,7 +342,8 @@
     "disconnected": "Déconnecté.",
     "shellEnded": "Le shell s’est terminé.",
     "reconnect": "Se reconnecter",
-    "restartShell": "Redémarrer le shell"
+    "restartShell": "Redémarrer le shell",
+    "openLink": "{{key}}+clic pour ouvrir {{url}}"
   },
   "exit": {
     "title": "Quitter PeachTerm ?",
@@ -437,7 +444,8 @@
       "newSubfolder": "Nouveau sous-dossier…",
       "newConnection": "Nouvelle connexion…",
       "newFolder": "Nouveau dossier…",
-      "copyIp": "Copier l’IP"
+      "copyIp": "Copier l’IP",
+      "color": "Couleur…"
     },
     "notesAria_one": "{{count}} note",
     "notesAria_many": "{{count}} notes",
@@ -482,7 +490,20 @@
       "openTabs_other": "{{count}} onglets ouverts utilisent ces connexions. Ils restent ouverts et continuent de fonctionner ; seules les entrées enregistrées sont supprimées.",
       "submit": "Supprimer"
     },
-    "recent": "Sessions récentes"
+    "recent": "Sessions récentes",
+    "color": {
+      "title": "Couleur",
+      "hint": "La couleur d’un dossier marque aussi les connexions qu’il contient sans couleur propre.",
+      "none": "Aucune couleur",
+      "orange": "Orange",
+      "yellow": "Jaune",
+      "green": "Vert",
+      "teal": "Turquoise",
+      "blue": "Bleu",
+      "violet": "Violet",
+      "pink": "Rose",
+      "gray": "Gris"
+    }
   },
   "closeTabs": {
     "titleSingle": "Fermer la session active ?",

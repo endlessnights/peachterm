@@ -68,7 +68,9 @@
       "tabs": "Kartice",
       "confirmClose": "Pitaj pre zatvaranja povezane kartice",
       "showSplitActions": "Prikaži dodatne radnje podele u meniju kartica",
-      "showSplitActionsHint": "Prikaži komande za pravljenje i raspoređivanje okana u kontekstnom meniju kartica."
+      "showSplitActionsHint": "Prikaži komande za pravljenje i raspoređivanje okana u kontekstnom meniju kartica.",
+      "showProductionBadge": "Prikaži oznaku PROD na listi veza",
+      "showProductionBadgeHint": "Kartice i terminali produkcionih servera uvek su označeni crvenom."
     },
     "language": {
       "heading": "Jezik",
@@ -249,7 +251,11 @@
     "closeNamed": "Zatvori {{title}}",
     "closeKey": "Zatvori ({{key}})",
     "copyIp": "Kopiraj IP",
-    "nameField": "Naziv kartice"
+    "nameField": "Naziv kartice",
+    "activity": {
+      "output": "Novi izlaz",
+      "bell": "Zvučni signal terminala"
+    }
   },
   "rename": {
     "title": "Preimenovanje kartice",
@@ -336,7 +342,8 @@
     "disconnected": "Prekinuto.",
     "shellEnded": "Ljuska je završila rad.",
     "reconnect": "Ponovo poveži",
-    "restartShell": "Ponovo pokreni ljusku"
+    "restartShell": "Ponovo pokreni ljusku",
+    "openLink": "{{key}}+klik da otvorite {{url}}"
   },
   "exit": {
     "title": "Izaći iz programa PeachTerm?",
@@ -437,7 +444,8 @@
       "newSubfolder": "Nova potfascikla…",
       "newConnection": "Nova veza…",
       "newFolder": "Nova fascikla…",
-      "copyIp": "Kopiraj IP"
+      "copyIp": "Kopiraj IP",
+      "color": "Boja…"
     },
     "notesAria_one": "{{count}} beleška",
     "notesAria_few": "{{count}} beleške",
@@ -482,7 +490,20 @@
       "openTabs_other": "{{count}} otvorenih kartica koristi ove veze. Ostaju otvorene i nastavljaju da rade; brišu se samo sačuvani unosi.",
       "submit": "Obriši"
     },
-    "recent": "Nedavne sesije"
+    "recent": "Nedavne sesije",
+    "color": {
+      "title": "Boja",
+      "hint": "Boja fascikle važi i za veze u njoj koje nemaju svoju.",
+      "none": "Bez boje",
+      "orange": "Narandžasta",
+      "yellow": "Žuta",
+      "green": "Zelena",
+      "teal": "Tirkizna",
+      "blue": "Plava",
+      "violet": "Ljubičasta",
+      "pink": "Roze",
+      "gray": "Siva"
+    }
   },
   "closeTabs": {
     "titleSingle": "Zatvoriti aktivnu sesiju?",

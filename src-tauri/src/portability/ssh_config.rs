@@ -415,6 +415,7 @@ impl Builder<'_> {
             updated_at: None,
             jump: None,
             production: false,
+            color: None,
         })
     }
 
@@ -599,6 +600,7 @@ pub fn parse(path: &Path, home: &Path) -> AppResult<Parsed> {
             expanded: true,
             order: 0,
             id_hint: None,
+            color: None,
         });
     }
     parsed.incoming.connections = nodes;

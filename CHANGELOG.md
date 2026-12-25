@@ -5,6 +5,20 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Colors for connections and folders**: right-click → "Color…" (also for a multi-selection) or the connection
+  editor. A stripe marks the entry and its tabs; a folder's color applies to everything inside without one of its own.
+  Export, import and backups carry it. Nothing changes until you pick a color.
+- **Clickable links in the terminal**: Ctrl+click (Cmd on macOS) opens a web address in the browser, also when it
+  wraps over several lines or a program marked it as a link. The tooltip shows the real address.
+- **Activity mark on tabs**: a dot for new output and a bell for a terminal bell in a tab that is not on screen.
+
+### Changed
+
+- The PROD label is no longer shown in the connection list by default. **Settings → General → Window** brings it back.
+  The red marks on tabs and terminals stay.
+
 ## [0.9.0] - 2026-12-25
 
 ### Added

@@ -23,6 +23,7 @@ export type DialogState =
   | { kind: 'connection'; connection: Connection | null; folderId: Uuid | null }
   | { kind: 'settings'; page?: SettingsPage }
   | { kind: 'move'; items: ItemRef[] }
+  | { kind: 'itemColor'; items: ItemRef[] }
   | { kind: 'deleteItems'; items: ItemRef[] }
   | { kind: 'renameTab'; tabId: string }
   | { kind: 'tabColors'; tabId: string }

@@ -9,6 +9,7 @@ import type { MockSsh } from '../../shared/mockBackend';
 import type { ImportPreview } from '../../shared/types';
 import { conn, mountApp } from '../../test/appHarness';
 import { fakeTerminals } from '../../test/setup';
+import { useSettings } from '../settings/store';
 import { useConnections } from './store';
 
 afterEach(() => __setBackendForTests(null));
@@ -42,7 +43,15 @@ describe('jump host and production in the connection editor', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(find('o')).toMatchObject({ jumpId: 't', production: true }));
     const row = screen.getByText('other', { selector: '.row-label' }).closest('.tree-row')!;
-    expect(within(row as HTMLElement).getByText('PROD')).toBeTruthy();
+    // the label in the list is opt-in; tabs and terminals are always marked
+    const badge = () => within(row as HTMLElement).queryByText('PROD');
+    expect(badge()).toBeNull();
+    act(() =>
+      useSettings.setState((s) => ({
+        settings: { ...s.settings, general: { ...s.settings.general, showProductionBadge: true } },
+      })),
+    );
+    expect(badge()).toBeTruthy();
   });
 
   it('says so when the jump host was deleted instead of pretending to be direct', async () => {

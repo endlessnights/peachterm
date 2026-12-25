@@ -11,6 +11,7 @@ import type {
   Folder,
   FolderDeleteMode,
   FolderInput,
+  ItemColor,
   ItemRef,
   Uuid,
 } from '../../shared/types';
@@ -37,6 +38,8 @@ interface ConnectionsState {
   stopRename: () => void;
   renameItem: (item: ItemRef, name: string) => Promise<void>;
   moveItems: (items: ItemRef[], target: Uuid | null, before: ItemRef | null) => Promise<void>;
+  /** Colour any mix of connections and folders; `null` removes it. */
+  setColor: (items: ItemRef[], color: ItemColor | null) => Promise<void>;
   deleteItems: (items: ItemRef[], mode: FolderDeleteMode) => Promise<DeleteOutcome>;
   saveConnection: (input: ConnectionInput) => Promise<Connection>;
   deleteConnection: (id: Uuid) => Promise<void>;
@@ -121,6 +124,7 @@ export const useConnections = create<ConnectionsState>((set, get) => ({
     const tree = await ipc.treeMove(items, target, before);
     set((s) => ({ tree, selection: prune(tree, s.selection) }));
   },
+  setColor: async (items, color) => set({ tree: await ipc.treeSetColor(items, color) }),
   deleteItems: async (items, mode) => {
     const outcome = await ipc.treeDelete(items, mode);
     set((s) => {

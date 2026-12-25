@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-tree-set-color"
+description = "Enables the tree_set_color command without any pre-configured scope."
+commands.allow = ["tree_set_color"]
+
+[[permission]]
+identifier = "deny-tree-set-color"
+description = "Denies the tree_set_color command without any pre-configured scope."
+commands.deny = ["tree_set_color"]

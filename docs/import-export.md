@@ -58,6 +58,7 @@ Consequence: the real connection UUID is a credential-store handle, so it is
 - `auth` is one of `password`, `publicKey`, `keyboardInteractive`, `agent`.
 - `keyPath` is present **only** if the user ticked "Include SSH key file paths";
   it is a path, never key material.
+- `color` (folders and connections) is present only if one is set; an unknown color is dropped on import.
 - Array order is display order; `order` is the position among siblings.
 - Unicode (including Cyrillic), IPv6 addresses and custom ports are preserved.
 - Selecting specific profiles exports them plus the folders that contain them.

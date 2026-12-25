@@ -2,7 +2,7 @@
 
 PeachTerm can forward a local TCP port through an SSH connection, like `ssh -N -L 8080:127.0.0.1:3000 user@server`,
 so private services on (or reachable from) the server can be used without publishing them. Scope for v0.3.0:
-**local forwarding (`-L`) only**; remote (`-R`), dynamic SOCKS (`-D`) and jump hosts are not implemented (the saved
+**local forwarding (`-L`) only**; remote (`-R`) and dynamic SOCKS (`-D`) are not implemented (the saved
 definition has a `kind` field so they can be added later without a format change).
 
 ## Using it

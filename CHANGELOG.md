@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-25
+
 ### Added
 
 - **Jump hosts** (`ssh -J`): "Connect through" in the connection editor, up to five hops, with host key checks and
@@ -22,6 +24,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - Menu entries were squeezed and wrapped when a menu opened near the right window edge (for example "+" in Notes).
+- A default shortcut added by an update no longer replaces a combination you already assigned to another action.
 - Diagnostic logs: tunnel, note, update, folder-path and permission-diagnosis events are recorded under their own
   names with their ids, counts and failure reasons; they used to appear as `<invalid>`.
 

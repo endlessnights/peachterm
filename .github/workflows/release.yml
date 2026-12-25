@@ -169,12 +169,12 @@ jobs:
           - name: Linux x64
             os: ubuntu-24.04
             args: '--bundles deb,appimage'
-          - name: macOS arm64
+          # Both Mac targets on one machine, one after the other: macOS runners are
+          # scarce, and a job that gets none within 15 minutes is cancelled.
+          - name: macOS arm64 + x64
             os: macos-15
             args: '--target aarch64-apple-darwin --bundles app,dmg'
-          - name: macOS x64
-            os: macos-15
-            args: '--target x86_64-apple-darwin --bundles app,dmg'
+            args2: '--target x86_64-apple-darwin --bundles app,dmg'
     runs-on: ${{ matrix.os }}
     permissions:
       contents: write
@@ -234,10 +234,26 @@ jobs:
           # latest.json is generated and uploaded only when updater artifacts were built (signed)
           uploadUpdaterJson: ${{ steps.updater.outputs.enabled == 'true' }}
 
+      - name: Build and upload the second macOS target
+        if: needs.validate.outputs.publish == 'true' && matrix.args2 != ''
+        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # action-v0.6.2
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          releaseId: ${{ needs.draft.outputs.release_id }}
+          args: ${{ matrix.args2 }} ${{ steps.updater.outputs.enabled == 'true' && format('--config {0}', steps.updater.outputs.config) || '' }}
+          # latest.json is generated and uploaded only when updater artifacts were built (signed)
+          uploadUpdaterJson: ${{ steps.updater.outputs.enabled == 'true' }}
+
       # Manual dry run: the same build, kept as workflow artifacts. Nothing is published.
       - name: Build (dry run, nothing is published)
         if: needs.validate.outputs.publish != 'true'
         run: npx tauri build ${{ matrix.args }}
+      - name: Build the second macOS target (dry run)
+        if: needs.validate.outputs.publish != 'true' && matrix.args2 != ''
+        run: npx tauri build ${{ matrix.args2 }}
       - name: Keep dry-run installers
         if: needs.validate.outputs.publish != 'true'
         uses: actions/upload-artifact@v7

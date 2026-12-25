@@ -138,14 +138,12 @@ jobs:
             artifact: |
               src-tauri/target/release/bundle/deb/*.deb
               src-tauri/target/release/bundle/appimage/*.AppImage
-          - name: macOS arm64
+          # Both Mac targets on one machine: macOS runners are scarce.
+          - name: macOS arm64 + x64
             os: macos-15
             args: '--target aarch64-apple-darwin --bundles app,dmg'
-            artifact: src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
-          - name: macOS x64
-            os: macos-15
-            args: '--target x86_64-apple-darwin --bundles app,dmg'
-            artifact: src-tauri/target/x86_64-apple-darwin/release/bundle/dmg/*.dmg
+            args2: '--target x86_64-apple-darwin --bundles app,dmg'
+            artifact: src-tauri/target/*/release/bundle/dmg/*.dmg
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -168,6 +166,8 @@ jobs:
       - run: npm ci
       # Unsigned development builds. Signing/notarisation is configured later.
       - run: npx tauri build ${{ matrix.args }}
+      - if: matrix.args2 != ''
+        run: npx tauri build ${{ matrix.args2 }}
       - uses: actions/upload-artifact@v7
         with:
           name: peachterm-${{ runner.os }}-${{ strategy.job-index }}

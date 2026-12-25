@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-25
+
 ### Added
 
 - **Colors for connections and folders**: right-click → "Color…" (also for a multi-selection) or the connection

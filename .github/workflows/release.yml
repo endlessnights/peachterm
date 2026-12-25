@@ -169,10 +169,11 @@ jobs:
           - name: Linux x64
             os: ubuntu-24.04
             args: '--bundles deb,appimage'
-          # Both Mac targets on one machine, one after the other: macOS runners are
-          # scarce, and a job that gets none within 15 minutes is cancelled.
+          # Both Mac targets on one Intel machine (Xcode builds for either CPU):
+          # GitHub is short of arm64 macOS runners, and a job that gets none within
+          # 15 minutes is cancelled, which leaves the release an incomplete draft.
           - name: macOS arm64 + x64
-            os: macos-15
+            os: macos-15-intel
             args: '--target aarch64-apple-darwin --bundles app,dmg'
             args2: '--target x86_64-apple-darwin --bundles app,dmg'
     runs-on: ${{ matrix.os }}

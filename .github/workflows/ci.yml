@@ -138,9 +138,10 @@ jobs:
             artifact: |
               src-tauri/target/release/bundle/deb/*.deb
               src-tauri/target/release/bundle/appimage/*.AppImage
-          # Both Mac targets on one machine: macOS runners are scarce.
+          # Same runner as release.yml: arm64 macOS runners are scarce. The Rust
+          # tests above still run on arm64.
           - name: macOS arm64 + x64
-            os: macos-15
+            os: macos-15-intel
             args: '--target aarch64-apple-darwin --bundles app,dmg'
             args2: '--target x86_64-apple-darwin --bundles app,dmg'
             artifact: src-tauri/target/*/release/bundle/dmg/*.dmg

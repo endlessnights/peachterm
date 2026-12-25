@@ -19,8 +19,8 @@ CI and runs **only** for an explicit version tag (or a manual dry run). Pushing 
    | macOS Apple Silicon | `PeachTerm_<version>_aarch64.dmg`                   |
    | macOS Intel         | `PeachTerm_<version>_x64.dmg`                       |
 
-   Both macOS targets are built one after the other on a single runner. If GitHub has no free macOS runner the job
-   is cancelled after 15 minutes; use _Re-run failed jobs_ on that run, the finished builds are kept.
+   Both macOS targets are built one after the other on a single Intel runner, because arm64 macOS runners are often
+   unavailable. If GitHub has no free runner the job is cancelled after 15 minutes; use _Re-run failed jobs_ on that run, the finished builds are kept.
 
 4. **Publish** — only if every build job succeeded **and** all five files are attached, the draft is published.
    Otherwise it stays a draft and nothing is public.

@@ -295,13 +295,13 @@ export function Sidebar({ width }: { width: number }) {
         shortcut: renameLabel,
         onSelect: () => useConnections.getState().startRename(row.ref.id),
       },
-      {
-        kind: 'item',
-        label: t('conn.menu.color'),
-        icon: 'droplet',
-        onSelect: () => useDialogs.getState().open({ kind: 'itemColor', items: [row.ref] }),
-      },
     ];
+    const color: MenuEntry = {
+      kind: 'item',
+      label: t('conn.menu.color'),
+      icon: 'droplet',
+      onSelect: () => useDialogs.getState().open({ kind: 'itemColor', items: [row.ref] }),
+    };
     const order: MenuEntry[] = [
       {
         kind: 'item',
@@ -353,6 +353,7 @@ export function Sidebar({ width }: { width: number }) {
           icon: 'edit',
           onSelect: () => openConnectionEditor(c),
         },
+        color,
         {
           kind: 'item',
           label: t('tabs.notes'),
@@ -394,6 +395,7 @@ export function Sidebar({ width }: { width: number }) {
           ]),
       { kind: 'separator' },
       ...common,
+      color,
       ...order,
       { kind: 'separator' },
       remove,

@@ -69,6 +69,15 @@ describe('own colours', () => {
     expect(stripe('ops')).toBe('teal');
   });
 
+  it('comes after Edit in the menu of a connection', async () => {
+    mountApp({ connections: [conn('a', 'alpha')] });
+    await screen.findByRole('tree');
+    fireEvent.contextMenu(rowOf('alpha'));
+    const labels = (await screen.findAllByRole('menuitem')).map((x) => x.textContent ?? '');
+    const at = (text: string) => labels.findIndex((l) => l.startsWith(text));
+    expect([at('Edit'), at('Color')]).toEqual([at('Rename') + 1, at('Rename') + 2]);
+  });
+
   it('the editor sets and removes the own colour', async () => {
     mountApp({ connections: [conn('a', 'alpha')] });
     await screen.findByRole('tree');
